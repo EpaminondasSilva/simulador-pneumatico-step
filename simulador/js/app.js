@@ -92,7 +92,8 @@ class SimulatorApp {
       btnRotateFit: document.getElementById('btn-rotate-fit'),
       btnRotateDismiss: document.getElementById('btn-rotate-dismiss'),
 
-      // Cabeçalho exclusivo da Tela Cheia
+      // Cabeçalho e Colunas Laterais exclusivas da Tela Cheia
+      fsCircuitNum: document.getElementById('fs-circuit-num'),
       fsCircuitName: document.getElementById('fs-circuit-name'),
       fsPresetSelect: document.getElementById('fs-preset-select'),
       fsBtnFit: document.getElementById('fs-btn-fit'),
@@ -105,6 +106,25 @@ class SimulatorApp {
       fsView3d: document.getElementById('fs-view-3d'),
       fsBtnEstop: document.getElementById('fs-btn-estop'),
       fsBtnExit: document.getElementById('fs-btn-exit'),
+      fsB1: document.getElementById('fs-b1'),
+      fsB2: document.getElementById('fs-b2'),
+      fsBimanual: document.getElementById('fs-bimanual'),
+      fsCycle: document.getElementById('fs-cycle'),
+      fsBtnPause: document.getElementById('fs-btn-pause'),
+      fsBtnReset: document.getElementById('fs-btn-reset'),
+      fsSliderPressure: document.getElementById('fs-slider-pressure'),
+      fsValPressure: document.getElementById('fs-val-pressure'),
+      fsSliderLoad: document.getElementById('fs-slider-load'),
+      fsValLoad: document.getElementById('fs-val-load'),
+      fsSliderFlowAdv: document.getElementById('fs-slider-flow-adv'),
+      fsValFlowAdv: document.getElementById('fs-val-flow-adv'),
+      fsSliderFlowRet: document.getElementById('fs-slider-flow-ret'),
+      fsValFlowRet: document.getElementById('fs-val-flow-ret'),
+      fsTogglePpv: document.getElementById('fs-toggle-ppv'),
+      fsMetPos: document.getElementById('fs-met-pos'),
+      fsMetForce: document.getElementById('fs-met-force'),
+      fsChipS1: document.getElementById('fs-chip-s1'),
+      fsChipS2: document.getElementById('fs-chip-s2'),
 
       // Controles de redimensionamento no cartão do diagrama
       btnCircuitZoomOut: document.getElementById('btn-circuit-zoom-out'),
@@ -208,27 +228,37 @@ class SimulatorApp {
 
   _syncCircuitUI() {
     const circuit = this.engine.getCircuit();
+    const circuitIdx = CIRCUITS.findIndex((c) => c.id === circuit.id);
+    const numStr = String(Math.max(1, circuitIdx + 1)).padStart(2, '0');
+    const cleanTitle = circuit.name.replace(/^\d+\.\s*/, '');
+
     this.dom.circuitDesc.textContent = circuit.description;
     this.dom.presetSelect.value = circuit.id;
     this.dom.fsPresetSelect.value = circuit.id;
-    this.dom.fsCircuitName.textContent = `Circuito: ${circuit.name}`;
+    this.dom.fsCircuitNum.textContent = `CIRCUITO ${numStr}`;
+    this.dom.fsCircuitName.textContent = cleanTitle;
 
     const isBimanual = circuit.id === 'two_hand_safety';
     this.dom.btnBimanual.hidden = !isBimanual;
     this.dom.qdBimanual.hidden = !isBimanual;
+    this.dom.fsBimanual.hidden = !isBimanual;
 
     if (circuit.id === 'auto_cycle' || circuit.id === 'sequence_abba') {
       this.dom.btnCycle.hidden = false;
       this.dom.qdCycle.hidden = false;
+      this.dom.fsCycle.hidden = false;
       this.dom.cycleBtnLabel.textContent = this.engine.inputs.cycleOn
         ? 'Parar Ciclo Contínuo'
         : 'Iniciar Ciclo Contínuo';
       this.dom.btnCycle.classList.toggle('running', this.engine.inputs.cycleOn);
       this.dom.qdCycle.textContent = this.engine.inputs.cycleOn ? 'Parar Ciclo' : 'Ciclo Auto';
       this.dom.qdCycle.classList.toggle('running', this.engine.inputs.cycleOn);
+      this.dom.fsCycle.textContent = this.engine.inputs.cycleOn ? 'Parar Ciclo' : 'Ciclo Auto';
+      this.dom.fsCycle.classList.toggle('running', this.engine.inputs.cycleOn);
     } else {
       this.dom.btnCycle.hidden = true;
       this.dom.qdCycle.hidden = true;
+      this.dom.fsCycle.hidden = true;
     }
 
     if (circuit.id === 'sequence_abba') {
@@ -236,16 +266,22 @@ class SimulatorApp {
       this.dom.btnB2.firstElementChild.textContent = 'B2 — Resetar Sequência';
       this.dom.qdB1.textContent = 'B1 1 Ciclo';
       this.dom.qdB2.textContent = 'B2 Reset';
+      this.dom.fsB1.textContent = 'B1 — 1 Ciclo';
+      this.dom.fsB2.textContent = 'B2 — Resetar';
     } else if (circuit.id === 'electropneumatic') {
       this.dom.btnB1.firstElementChild.textContent = 'B1 — Liga 24V (K1/Y1)';
       this.dom.btnB2.firstElementChild.textContent = 'B2 — Desliga / Retorno';
       this.dom.qdB1.textContent = 'B1 Liga 24V';
       this.dom.qdB2.textContent = 'B2 Desliga';
+      this.dom.fsB1.textContent = 'B1 — Liga 24V';
+      this.dom.fsB2.textContent = 'B2 — Desliga';
     } else {
       this.dom.btnB1.firstElementChild.textContent = 'B1 — Avançar';
       this.dom.btnB2.firstElementChild.textContent = 'B2 — Recuar';
       this.dom.qdB1.textContent = 'B1 Avançar';
       this.dom.qdB2.textContent = 'B2 Recuar';
+      this.dom.fsB1.textContent = 'B1 — Avançar';
+      this.dom.fsB2.textContent = 'B2 — Recuar';
     }
 
     this._updateMobileOrientationUI();
@@ -370,8 +406,9 @@ class SimulatorApp {
 
     if (this.isFullscreenSim) {
       this._fullscreenEnteredAt = performance.now();
-      if (this.activeTab === 'step') {
-        this._setTab('split');
+      // Centraliza o circuito (Potência à esquerda + Comando à direita) entre as 2 colunas laterais
+      if (this.activeTab === 'step' || this.activeTab === 'split') {
+        this._setTab('schematic');
       }
       this._setCircuitZoom(100);
       if (requestNative && !document.fullscreenElement) {
@@ -573,6 +610,8 @@ class SimulatorApp {
     const text = `${p.toFixed(1)} bar`;
     this.dom.sliderPressure.value = String(p);
     this.dom.valPressure.textContent = text;
+    this.dom.fsSliderPressure.value = String(p);
+    this.dom.fsValPressure.textContent = text;
   }
 
   _setLoad(val) {
@@ -581,6 +620,8 @@ class SimulatorApp {
     const text = `${load} N`;
     this.dom.sliderLoad.value = String(load);
     this.dom.valLoad.textContent = text;
+    this.dom.fsSliderLoad.value = String(load);
+    this.dom.fsValLoad.textContent = text;
   }
 
   _setFlowAdv(val) {
@@ -588,6 +629,8 @@ class SimulatorApp {
     this.engine.flowAdv = v;
     this.dom.sliderFlowAdv.value = String(v);
     this.dom.valFlowAdv.textContent = `${v}%`;
+    this.dom.fsSliderFlowAdv.value = String(v);
+    this.dom.fsValFlowAdv.textContent = `${v}%`;
   }
 
   _setFlowRet(val) {
@@ -595,11 +638,14 @@ class SimulatorApp {
     this.engine.flowRet = v;
     this.dom.sliderFlowRet.value = String(v);
     this.dom.valFlowRet.textContent = `${v}%`;
+    this.dom.fsSliderFlowRet.value = String(v);
+    this.dom.fsValFlowRet.textContent = `${v}%`;
   }
 
   _setPpv(enabled) {
     this.engine.ppvEnabled = Boolean(enabled);
     this.dom.togglePpv.checked = this.engine.ppvEnabled;
+    this.dom.fsTogglePpv.checked = this.engine.ppvEnabled;
   }
 
   _setExplode(pct) {
@@ -713,6 +759,9 @@ class SimulatorApp {
     bindHold(this.dom.qdB1, 'b1');
     bindHold(this.dom.qdB2, 'b2');
     bindHold(this.dom.qdBimanual, 'bimanualHold');
+    bindHold(this.dom.fsB1, 'b1');
+    bindHold(this.dom.fsB2, 'b2');
+    bindHold(this.dom.fsBimanual, 'bimanualHold');
 
     const toggleCycle = () => {
       if (this.engine.estop) return;
@@ -721,21 +770,29 @@ class SimulatorApp {
     };
     this.dom.btnCycle.addEventListener('click', toggleCycle);
     this.dom.qdCycle.addEventListener('click', toggleCycle);
+    this.dom.fsCycle.addEventListener('click', toggleCycle);
 
-    this.dom.btnPause.addEventListener('click', () => {
+    const togglePause = () => {
       this.engine.paused = !this.engine.paused;
-      this.dom.btnPause.textContent = this.engine.paused ? 'Retomar' : 'Pausar';
+      const lbl = this.engine.paused ? 'Retomar' : 'Pausar';
+      this.dom.btnPause.textContent = lbl;
       this.dom.btnPause.classList.toggle('btn-primary', this.engine.paused);
-    });
+      this.dom.fsBtnPause.textContent = lbl;
+      this.dom.fsBtnPause.classList.toggle('btn-primary', this.engine.paused);
+    };
+    this.dom.btnPause.addEventListener('click', togglePause);
+    this.dom.fsBtnPause.addEventListener('click', togglePause);
 
-    this.dom.btnReset.addEventListener('click', () => {
+    const doReset = () => {
       this.engine.reset();
       this.dom.btnEstop.classList.remove('active');
       this.dom.btnEstop.textContent = 'E-STOP';
       this.dom.fsBtnEstop.classList.remove('active');
       this.dom.fsBtnEstop.textContent = 'E-STOP';
       this._syncCircuitUI();
-    });
+    };
+    this.dom.btnReset.addEventListener('click', doReset);
+    this.dom.fsBtnReset.addEventListener('click', doReset);
 
     const toggleEstop = () => {
       const next = !this.engine.estop;
@@ -749,12 +806,17 @@ class SimulatorApp {
     this.dom.btnEstop.addEventListener('click', toggleEstop);
     this.dom.fsBtnEstop.addEventListener('click', toggleEstop);
 
-    // Sliders físicos
+    // Sliders físicos (painel lateral + coluna direita da Tela Cheia)
     this.dom.sliderPressure.addEventListener('input', (e) => this._setPressure(e.target.value));
+    this.dom.fsSliderPressure.addEventListener('input', (e) => this._setPressure(e.target.value));
     this.dom.sliderLoad.addEventListener('input', (e) => this._setLoad(e.target.value));
+    this.dom.fsSliderLoad.addEventListener('input', (e) => this._setLoad(e.target.value));
     this.dom.sliderFlowAdv.addEventListener('input', (e) => this._setFlowAdv(e.target.value));
+    this.dom.fsSliderFlowAdv.addEventListener('input', (e) => this._setFlowAdv(e.target.value));
     this.dom.sliderFlowRet.addEventListener('input', (e) => this._setFlowRet(e.target.value));
+    this.dom.fsSliderFlowRet.addEventListener('input', (e) => this._setFlowRet(e.target.value));
     this.dom.togglePpv.addEventListener('change', (e) => this._setPpv(e.target.checked));
+    this.dom.fsTogglePpv.addEventListener('change', (e) => this._setPpv(e.target.checked));
 
     document.addEventListener('click', (e) => {
       if (
@@ -1159,6 +1221,12 @@ class SimulatorApp {
     this.dom.sysStatusPill.classList.toggle('stopped', stopped);
 
     this.dom.hud3dChambers.textContent = `PA: ${cA.pA.toFixed(1)} bar | PB: ${cA.pB.toFixed(1)} bar`;
+
+    // Telemetria da coluna direita na Tela Cheia
+    this.dom.fsMetPos.textContent = `${cA.pos.toFixed(1)} mm`;
+    this.dom.fsMetForce.textContent = `${Math.round(this.engine.getMaxAdvanceForce())} N`;
+    this.dom.fsChipS1.classList.toggle('on', cA.s1);
+    this.dom.fsChipS2.classList.toggle('on', cA.s2);
   }
 
   _loop(ts) {

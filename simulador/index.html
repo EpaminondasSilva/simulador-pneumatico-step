@@ -20,25 +20,17 @@
 </head>
 <body>
   <div class="app-shell">
-  <!-- Cabeçalho Exclusivo do Modo Tela Cheia (Título + Circuito + Redimensionar) -->
-  <div id="fs-header" class="fs-header" aria-label="Controles de apresentação em tela cheia">
-    <div class="fs-title-block">
-      <span class="fs-sim-title">Simulador Pneumático ISO 1219 + CAD 3D STEP • Prof. EPAMINONDAS APARECIDO DA SILVA — ENG. ELÉTRICO</span>
-      <span id="fs-circuit-name" class="fs-circuit-name">2. Comando Indireto Biestável — Memória 5/2 (B1 Avança / B2 Recua)</span>
+  <!-- Cabeçalho Exclusivo do Modo Tela Cheia (Número + Título na Parte Superior) -->
+  <div id="fs-header" class="fs-header" aria-label="Cabeçalho de apresentação em tela cheia">
+    <div class="fs-title-row">
+      <span id="fs-circuit-num" class="fs-num-badge">CIRCUITO 02</span>
+      <div class="fs-title-block">
+        <span id="fs-circuit-name" class="fs-circuit-name">Comando Indireto Biestável — Memória 5/2 (B1 Avança / B2 Recua)</span>
+        <span class="fs-sim-title">Simulador Pneumático ISO 1219 (FluidSIM) • Prof. EPAMINONDAS APARECIDO DA SILVA — ENG. ELÉTRICO</span>
+      </div>
     </div>
     <div class="fs-controls">
       <select id="fs-preset-select" class="select-control" aria-label="Trocar circuito em tela cheia"></select>
-      <div class="fs-zoom-box" title="Redimensionar o circuito para caber na tela">
-        <button id="fs-btn-fit" class="btn btn-sm btn-primary" type="button">Ajustar</button>
-        <button id="fs-zoom-out" class="btn btn-sm" type="button" aria-label="Reduzir circuito">−</button>
-        <input id="fs-zoom-slider" type="range" min="60" max="160" step="5" value="100" aria-label="Tamanho do circuito" />
-        <button id="fs-zoom-in" class="btn btn-sm" type="button" aria-label="Ampliar circuito">+</button>
-        <span id="fs-zoom-val" class="mono-val">100%</span>
-      </div>
-      <button id="fs-view-split" class="btn btn-sm btn-toggle active" type="button">Combinado</button>
-      <button id="fs-view-iso" class="btn btn-sm btn-toggle" type="button">1×1 ISO</button>
-      <button id="fs-view-3d" class="btn btn-sm btn-toggle" type="button">1×1 3D</button>
-      <button id="fs-btn-estop" class="btn btn-sm btn-estop" type="button">E-STOP</button>
       <button id="fs-btn-exit" class="btn btn-sm" type="button">Sair Tela Cheia</button>
     </div>
   </div>
@@ -109,6 +101,40 @@
 
   <!-- Área Principal -->
   <main class="workspace">
+    <!-- Coluna Lateral Esquerda Exclusiva da Tela Cheia (Comandos + Redimensionar + Visão) -->
+    <aside id="fs-rail-left" class="fs-side-rail" aria-label="Comandos e enquadramento em tela cheia">
+      <div class="fs-rail-group">
+        <h3 class="fs-rail-title">Comandos</h3>
+        <button id="fs-b1" class="btn btn-primary btn-sm fs-rail-btn" type="button">B1 — Avançar</button>
+        <button id="fs-b2" class="btn btn-sm fs-rail-btn" type="button">B2 — Recuar</button>
+        <button id="fs-bimanual" class="btn btn-primary btn-sm fs-rail-btn" type="button" hidden>B1 + B2 (E)</button>
+        <button id="fs-cycle" class="btn btn-sm fs-rail-btn" type="button" hidden>Ciclo Auto</button>
+        <div class="fs-rail-row">
+          <button id="fs-btn-pause" class="btn btn-sm" type="button">Pausar</button>
+          <button id="fs-btn-reset" class="btn btn-sm" type="button">Reset</button>
+        </div>
+        <button id="fs-btn-estop" class="btn btn-sm btn-estop fs-rail-btn" type="button">E-STOP</button>
+      </div>
+
+      <div class="fs-rail-group">
+        <h3 class="fs-rail-title">Redimensionar Circuito</h3>
+        <button id="fs-btn-fit" class="btn btn-sm btn-primary fs-rail-btn" type="button">Ajustar (100%)</button>
+        <div class="fs-rail-row">
+          <button id="fs-zoom-out" class="btn btn-sm" type="button" aria-label="Reduzir circuito">−</button>
+          <span id="fs-zoom-val" class="mono-val">100%</span>
+          <button id="fs-zoom-in" class="btn btn-sm" type="button" aria-label="Ampliar circuito">+</button>
+        </div>
+        <input id="fs-zoom-slider" type="range" min="60" max="160" step="5" value="100" aria-label="Redimensionar circuito" />
+      </div>
+
+      <div class="fs-rail-group">
+        <h3 class="fs-rail-title">Visualização</h3>
+        <button id="fs-view-iso" class="btn btn-sm btn-toggle fs-rail-btn" type="button">1×1 Circuito</button>
+        <button id="fs-view-split" class="btn btn-sm btn-toggle active fs-rail-btn" type="button">Combinado + 3D</button>
+        <button id="fs-view-3d" class="btn btn-sm btn-toggle fs-rail-btn" type="button">1×1 Modelo 3D</button>
+      </div>
+    </aside>
+
     <!-- Coluna Esquerda: Controles, FRL e Telemetria -->
     <aside class="control-rail" aria-label="Painel de comando e parâmetros pneumáticos">
       <!-- Botoeira de Comando -->
@@ -386,6 +412,65 @@
         </div>
       </section>
     </div>
+
+    <!-- Coluna Lateral Direita Exclusiva da Tela Cheia (Ajustes de Parâmetros + Telemetria) -->
+    <aside id="fs-rail-right" class="fs-side-rail" aria-label="Ajustes pneumáticos em tela cheia">
+      <div class="fs-rail-group">
+        <h3 class="fs-rail-title">Ajustes FRL &amp; Fluxo</h3>
+        <div class="fs-slider-item">
+          <div class="slider-meta">
+            <label for="fs-slider-pressure">Pressão FRL</label>
+            <span id="fs-val-pressure" class="mono-val">6.0 bar</span>
+          </div>
+          <input id="fs-slider-pressure" type="range" min="0" max="10" step="0.2" value="6.0" />
+        </div>
+
+        <div class="fs-slider-item">
+          <div class="slider-meta">
+            <label for="fs-slider-load">Carga Axial</label>
+            <span id="fs-val-load" class="mono-val">60 N</span>
+          </div>
+          <input id="fs-slider-load" type="range" min="0" max="500" step="10" value="60" />
+        </div>
+
+        <div class="fs-slider-item">
+          <div class="slider-meta">
+            <label for="fs-slider-flow-adv">V1 (Avanço)</label>
+            <span id="fs-val-flow-adv" class="mono-val">70%</span>
+          </div>
+          <input id="fs-slider-flow-adv" type="range" min="10" max="100" step="5" value="70" />
+        </div>
+
+        <div class="fs-slider-item">
+          <div class="slider-meta">
+            <label for="fs-slider-flow-ret">V2 (Retorno)</label>
+            <span id="fs-val-flow-ret" class="mono-val">70%</span>
+          </div>
+          <input id="fs-slider-flow-ret" type="range" min="10" max="100" step="5" value="70" />
+        </div>
+
+        <label class="qd-check-row" style="margin-top: 2px;">
+          <input id="fs-toggle-ppv" type="checkbox" checked />
+          <span>Amortecimento PPV</span>
+        </label>
+      </div>
+
+      <div class="fs-rail-group">
+        <h3 class="fs-rail-title">Telemetria 1A</h3>
+        <div class="fs-telemetry-row">
+          <span>Curso:</span>
+          <strong id="fs-met-pos" class="mono-val">0.0 mm</strong>
+        </div>
+        <div class="fs-telemetry-row">
+          <span>Força Av.:</span>
+          <strong id="fs-met-force" class="mono-val">434 N</strong>
+        </div>
+        <div class="sensor-strip" style="margin-top: 4px;">
+          <span id="fs-chip-s1" class="sensor-chip on"><span class="sensor-dot"></span>1S1</span>
+          <span id="fs-chip-s2" class="sensor-chip"><span class="sensor-dot"></span>1S2</span>
+        </div>
+      </div>
+    </aside>
   </main>
 
   <!-- Modal de Atalhos de Teclado para Apresentação -->
