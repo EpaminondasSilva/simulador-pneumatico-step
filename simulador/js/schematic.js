@@ -1,9 +1,15 @@
 /**
- * Renderizador Interativo de Diagrama Pneumático (ISO 1219-1 / Padrão Festo FluidSIM)
- * + Circuito de Comando Elétrico 24 VDC (IEC 60617 / Padrão FluidSIM)
+ * Renderizador Interativo de Diagrama Pneumático — Arquitetura em Pirâmide (ISO 1219-2 / FluidSIM)
+ * + Circuito de Comando Elétrico 24 VDC (IEC 60617)
  * + Gráfico Trajeto-Passo (Canvas) em tempo real.
  *
- * Organização didática: Circuito Pneumático (Potência) à ESQUERDA e Comando à DIREITA.
+ * Hierarquia fixa em Pirâmide (fluxo de energia e sinais de baixo para cima):
+ *   NÍVEL 5 — Atuadores (1A, 2A)
+ *   NÍVEL 4 — Controle de Velocidade / Fluxo (1V2, 1V3)
+ *   NÍVEL 3 — Elementos de Controle Final / Válvulas 5/2 (1V1, 2V1)
+ *   NÍVEL 2 — Processamento de Sinais / Lógica (1V4 Válvula "E", Pilotos 14/12)
+ *   NÍVEL 1 — Entrada de Sinais / Válvulas 3/2 NF (1S3/B1, 1S4/B2, Fins de Curso)
+ *   NÍVEL 0 — Alimentação de Energia (0Z1 — Compressor + FRL)
  */
 
 export class SchematicRenderer {
@@ -80,11 +86,11 @@ export class SchematicRenderer {
     const t = this._getTheme();
 
     if (circuit.dualCylinder) {
-      this.container.innerHTML = this._buildDualSvg(t);
+      this.container.innerHTML = this._buildDualPyramidSvg(t);
     } else if (circuit.electric) {
-      this.container.innerHTML = this._buildElectropneumaticSvg(t);
+      this.container.innerHTML = this._buildElectropneumaticPyramidSvg(t);
     } else {
-      this.container.innerHTML = this._buildSingleSvg(circuit, t);
+      this.container.innerHTML = this._buildPneumaticPyramidSvg(circuit, t);
     }
 
     this._renderChart(t);
@@ -93,9 +99,9 @@ export class SchematicRenderer {
   _lineStyle(pressurized, t, isPilot = false) {
     const dash = isPilot ? ' stroke-dasharray="6 4"' : '';
     if (pressurized) {
-      return `stroke="${t.airOn}" stroke-width="${isPilot ? 2.4 : 3}" fill="none" stroke-linecap="round" stroke-linejoin="round"${dash}`;
+      return `stroke="${t.airOn}" stroke-width="${isPilot ? 2.3 : 3}" fill="none" stroke-linecap="round" stroke-linejoin="round"${dash}`;
     }
-    return `stroke="${t.airOff}" stroke-width="${isPilot ? 1.8 : 2.1}" fill="none" stroke-linecap="round" stroke-linejoin="round"${dash}`;
+    return `stroke="${t.airOff}" stroke-width="${isPilot ? 1.7 : 2.1}" fill="none" stroke-linecap="round" stroke-linejoin="round"${dash}`;
   }
 
   _wireStyle(energized, t) {
@@ -111,19 +117,42 @@ export class SchematicRenderer {
     return `<path d="${d}" stroke="${t.airFlow}" stroke-width="1.8" fill="none" stroke-dasharray="5 7" stroke-dashoffset="${offset.toFixed(1)}" stroke-linecap="round" opacity="0.9"/>`;
   }
 
+  /* ---------- Faixas e Etiquetas dos Níveis da Pirâmide ISO 1219-2 ---------- */
+
+  _drawPyramidBands(levels, xStart, xEnd, t) {
+    return levels
+      .map(
+        (lv) => `
+      <g class="pyramid-level">
+        <line x1="${xStart}" y1="${lv.yTop}" x2="${xEnd}" y2="${lv.yTop}" stroke="${t.chartGrid}" stroke-width="1" stroke-dasharray="4 4"/>
+        <rect x="${xStart + 4}" y="${lv.yTop + 6}" width="126" height="28" rx="4" fill="${t.card}" stroke="${t.chartGrid}" stroke-width="1"/>
+        <text x="${xStart + 10}" y="${lv.yTop + 18}" font-size="8.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="${t.airOn}">${lv.num}</text>
+        <text x="${xStart + 10}" y="${lv.yTop + 29}" font-size="8.5" font-weight="600" fill="${t.muted}">${lv.title}</text>
+      </g>`
+      )
+      .join('');
+  }
+
+  /* ---------- Silhueta Sutil de Pirâmide (guia visual didático) ---------- */
+
+  _drawPyramidOutline(cx, topY, botY, topHalfW, botHalfW, t) {
+    const pts = `${cx - topHalfW},${topY} ${cx + topHalfW},${topY} ${cx + botHalfW},${botY} ${cx - botHalfW},${botY}`;
+    return `<polygon points="${pts}" fill="${t.valveActive}" fill-opacity="0.14" stroke="${t.chartGrid}" stroke-width="1" stroke-dasharray="6 4"/>`;
+  }
+
   /* ==========================================================================
      SÍMBOLOS PNEUMÁTICOS PADRÃO FESTO FLUIDSIM (ISO 1219-1)
      ========================================================================== */
 
-  // Cilindro de Dupla Ação com Amortecimento PPV, Pistão Magnético e Régua de Distância (FluidSIM)
+  // Nível 5: Cilindro de Dupla Ação com Régua de Distância (1S1 | 1S2) e PPV (FluidSIM)
   _drawCylinder(x, y, cyl, label, s1Label, s2Label, t) {
-    const barrelW = 190;
-    const barrelH = 48;
-    const strokePx = 112;
-    const pistonX = x + 16 + (cyl.pos / 100) * strokePx;
-    const rodLen = barrelW + 14;
+    const barrelW = 180;
+    const barrelH = 44;
+    const strokePx = 102;
+    const pistonX = x + 15 + (cyl.pos / 100) * strokePx;
+    const rodLen = barrelW + 12;
     const rodEndX = pistonX + 10 + rodLen;
-    const rulerX0 = x + barrelW + 18;
+    const rulerX0 = x + barrelW + 16;
     const rulerX1 = rulerX0 + strokePx;
 
     const pARatio = Math.min(1, cyl.pA / Math.max(1, this.engine.supplyPressure));
@@ -138,145 +167,175 @@ export class SchematicRenderer {
       <g class="cylinder-unit svg-valve-touch" data-valve-control="cyl">
         <title>Cilindro Dupla Ação ${label} (Festo DSBC-32-100) — toque para regular Carga e PPV</title>
 
-        <!-- Etiqueta + Curso -->
-        <text x="${x}" y="${y - 26}" font-size="11.5" font-weight="700" fill="${t.ink}">${label} (DSBC-32-100)</text>
-        <text x="${x + barrelW}" y="${y - 26}" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="end" fill="${t.airOn}">${cyl.pos.toFixed(1)} mm</text>
+        <!-- Etiqueta oficial do Atuador -->
+        <text x="${x}" y="${y - 22}" font-size="11" font-weight="700" fill="${t.ink}">${label} — DSBC-32-100</text>
+        <text x="${x + barrelW}" y="${y - 22}" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="end" fill="${t.airOn}">${cyl.pos.toFixed(1)} mm</text>
 
-        <!-- Régua de Distância FluidSIM (1S1 | 1S2) sobre o curso da haste -->
-        <line x1="${rulerX0}" y1="${y - 10}" x2="${rulerX1}" y2="${y - 10}" stroke="${t.muted}" stroke-width="1.3"/>
-        <line x1="${rulerX0}" y1="${y - 16}" x2="${rulerX0}" y2="${y - 4}" stroke="${s1Col}" stroke-width="${cyl.s1 ? 2.4 : 1.4}"/>
-        <line x1="${rulerX1}" y1="${y - 16}" x2="${rulerX1}" y2="${y - 4}" stroke="${s2Col}" stroke-width="${cyl.s2 ? 2.4 : 1.4}"/>
-        <text x="${rulerX0}" y="${y - 20}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle" fill="${s1Col}">${s1Label}</text>
-        <text x="${rulerX1}" y="${y - 20}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle" fill="${s2Col}">${s2Label}</text>
-        <!-- Marcador vivo da posição da ponta da haste na régua -->
-        <polygon points="${rodEndX},${y - 4} ${rodEndX - 4},${y - 10} ${rodEndX + 4},${y - 10}" fill="${t.airOn}"/>
+        <!-- Régua de Distância FluidSIM (1S1 | 1S2) -->
+        <line x1="${rulerX0}" y1="${y - 9}" x2="${rulerX1}" y2="${y - 9}" stroke="${t.muted}" stroke-width="1.3"/>
+        <line x1="${rulerX0}" y1="${y - 15}" x2="${rulerX0}" y2="${y - 3}" stroke="${s1Col}" stroke-width="${cyl.s1 ? 2.4 : 1.4}"/>
+        <line x1="${rulerX1}" y1="${y - 15}" x2="${rulerX1}" y2="${y - 3}" stroke="${s2Col}" stroke-width="${cyl.s2 ? 2.4 : 1.4}"/>
+        <text x="${rulerX0}" y="${y - 18}" font-size="9" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle" fill="${s1Col}">${s1Label}</text>
+        <text x="${rulerX1}" y="${y - 18}" font-size="9" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle" fill="${s2Col}">${s2Label}</text>
+        <polygon points="${rodEndX},${y - 3} ${rodEndX - 3.5},${y - 9} ${rodEndX + 3.5},${y - 9}" fill="${t.airOn}"/>
 
-        <!-- Câmaras pressurizadas A (esquerda) e B (direita) -->
+        <!-- Câmaras pressurizadas -->
         <rect x="${x + 2}" y="${y + 2}" width="${Math.max(0, pistonX - (x + 2))}" height="${barrelH - 4}" fill="${t.airOn}" opacity="${pARatio > 0.05 ? chamberAOp : 0}"/>
         <rect x="${pistonX + 10}" y="${y + 2}" width="${Math.max(0, (x + barrelW - 2) - (pistonX + 10))}" height="${barrelH - 4}" fill="${t.airOn}" opacity="${pBRatio > 0.05 ? chamberBOp : 0}"/>
 
-        <!-- Corpo do cilindro (símbolo ISO 1219 / FluidSIM) -->
-        <rect class="valve-hit-ring" x="${x}" y="${y}" width="${barrelW}" height="${barrelH}" fill="transparent" stroke="${t.ink}" stroke-width="2.2"/>
-        <!-- Tampa dianteira aberta para passagem da haste -->
-        <line x1="${x + barrelW}" y1="${y + barrelH / 2 - 5}" x2="${x + barrelW}" y2="${y + barrelH / 2 + 5}" stroke="${t.card}" stroke-width="3"/>
+        <!-- Corpo do cilindro -->
+        <rect class="valve-hit-ring" x="${x}" y="${y}" width="${barrelW}" height="${barrelH}" fill="transparent" stroke="${t.ink}" stroke-width="2.1"/>
+        <line x1="${x + barrelW}" y1="${y + barrelH / 2 - 4.5}" x2="${x + barrelW}" y2="${y + barrelH / 2 + 4.5}" stroke="${t.card}" stroke-width="3"/>
 
         <!-- Haste -->
-        <rect x="${pistonX + 10}" y="${y + barrelH / 2 - 4}" width="${rodLen}" height="8" fill="${t.card}" stroke="${t.ink}" stroke-width="1.6"/>
-        <line x1="${rodEndX}" y1="${y + barrelH / 2 - 8}" x2="${rodEndX}" y2="${y + barrelH / 2 + 8}" stroke="${t.ink}" stroke-width="2.2"/>
+        <rect x="${pistonX + 10}" y="${y + barrelH / 2 - 3.5}" width="${rodLen}" height="7" fill="${t.card}" stroke="${t.ink}" stroke-width="1.5"/>
+        <line x1="${rodEndX}" y1="${y + barrelH / 2 - 7}" x2="${rodEndX}" y2="${y + barrelH / 2 + 7}" stroke="${t.ink}" stroke-width="2"/>
 
-        <!-- Êmbolo sólido + Anel magnético (FluidSIM) -->
+        <!-- Êmbolo sólido + Anel magnético -->
         <rect x="${pistonX}" y="${y + 1.5}" width="10" height="${barrelH - 3}" fill="${t.ink}"/>
         <rect x="${pistonX + 3}" y="${y + 4}" width="4" height="${barrelH - 8}" fill="${t.airOn}"/>
 
-        <!-- Amortecimento pneumático ajustável PPV (retângulos internos + setas diagonais FluidSIM) -->
+        <!-- Amortecimento PPV ajustável -->
         ${this.engine.ppvEnabled ? `
-          <rect x="${pistonX - 5}" y="${y + barrelH / 2 - 7}" width="5" height="14" fill="${cyl.inCushion ? '#f59e0b' : t.card}" stroke="${t.ink}" stroke-width="1.2"/>
-          <rect x="${pistonX + 10}" y="${y + barrelH / 2 - 7}" width="5" height="14" fill="${cyl.inCushion ? '#f59e0b' : t.card}" stroke="${t.ink}" stroke-width="1.2"/>
-          <line x1="${x + 4}" y1="${y + 13}" x2="${x + 20}" y2="${y - 4}" stroke="${t.ink}" stroke-width="1.2" marker-end="url(#arrow-xs)"/>
-          <line x1="${x + barrelW - 20}" y1="${y + 13}" x2="${x + barrelW - 4}" y2="${y - 4}" stroke="${t.ink}" stroke-width="1.2" marker-end="url(#arrow-xs)"/>
+          <rect x="${pistonX - 5}" y="${y + barrelH / 2 - 6}" width="5" height="12" fill="${cyl.inCushion ? '#f59e0b' : t.card}" stroke="${t.ink}" stroke-width="1.1"/>
+          <rect x="${pistonX + 10}" y="${y + barrelH / 2 - 6}" width="5" height="12" fill="${cyl.inCushion ? '#f59e0b' : t.card}" stroke="${t.ink}" stroke-width="1.1"/>
+          <line x1="${x + 4}" y1="${y + 11}" x2="${x + 18}" y2="${y - 3}" stroke="${t.ink}" stroke-width="1.1" marker-end="url(#arrow-xs)"/>
+          <line x1="${x + barrelW - 18}" y1="${y + 11}" x2="${x + barrelW - 4}" y2="${y - 3}" stroke="${t.ink}" stroke-width="1.1" marker-end="url(#arrow-xs)"/>
         ` : ''}
 
-        <!-- Conexões inferiores G1/8 -->
-        <line x1="${x + 16}" y1="${y + barrelH}" x2="${x + 16}" y2="${y + barrelH + 8}" stroke="${t.ink}" stroke-width="1.8"/>
-        <line x1="${x + barrelW - 16}" y1="${y + barrelH}" x2="${x + barrelW - 16}" y2="${y + barrelH + 8}" stroke="${t.ink}" stroke-width="1.8"/>
-
-        <!-- Leituras de pressão PA / PB -->
-        <text x="${x + 16}" y="${y + barrelH + 20}" font-size="9" font-family="JetBrains Mono, monospace" text-anchor="middle" fill="${cyl.pA > 0.3 ? t.airOn : t.muted}">${cyl.pA.toFixed(1)}b</text>
-        <text x="${x + barrelW - 16}" y="${y + barrelH + 20}" font-size="9" font-family="JetBrains Mono, monospace" text-anchor="middle" fill="${cyl.pB > 0.3 ? t.airOn : t.muted}">${cyl.pB.toFixed(1)}b</text>
+        <!-- Portas G1/8 -->
+        <line x1="${x + 16}" y1="${y + barrelH}" x2="${x + 16}" y2="${y + barrelH + 6}" stroke="${t.ink}" stroke-width="1.8"/>
+        <line x1="${x + barrelW - 16}" y1="${y + barrelH}" x2="${x + barrelW - 16}" y2="${y + barrelH + 6}" stroke="${t.ink}" stroke-width="1.8"/>
+        <text x="${x + 10}" y="${y + barrelH + 11}" font-size="8.5" font-family="JetBrains Mono, monospace" text-anchor="end" fill="${cyl.pA > 0.3 ? t.airOn : t.muted}">${cyl.pA.toFixed(1)}b</text>
+        <text x="${x + barrelW - 10}" y="${y + barrelH + 11}" font-size="8.5" font-family="JetBrains Mono, monospace" text-anchor="start" fill="${cyl.pB > 0.3 ? t.airOn : t.muted}">${cyl.pB.toFixed(1)}b</text>
       </g>
     `;
   }
 
-  // Válvula Reguladora de Fluxo Unidirecional (Símbolo FluidSIM: estrangulador ajustável // retenção)
-  _drawThrottleValve(x, y, pct, label, controlId, t) {
+  // Nível 4: Válvula Reguladora de Fluxo Unidirecional (FluidSIM: estrangulador // retenção)
+  _drawThrottleValve(x, y, pct, tag, roleLabel, controlId, labelSide, t) {
+    const isLeft = labelSide === 'left';
+    const tx = isLeft ? x - 26 : x + 26;
+    const anchor = isLeft ? 'end' : 'start';
+    const hitX = isLeft ? x - 86 : x - 22;
     return `
       <g class="svg-valve-touch" data-valve-control="${controlId}">
-        <title>Válvula Reguladora de Fluxo Unidirecional ${label} (${pct}%) — toque para ajustar</title>
-        <!-- Envoltório tracejado opcional ISO 1219 -->
-        <rect class="valve-hit-ring" x="${x - 22}" y="${y - 18}" width="44" height="36" rx="3" fill="${t.card}" stroke="${t.muted}" stroke-width="1.1" stroke-dasharray="3 2"/>
-        <!-- Ramo esquerdo: Estrangulador variável ) ( com seta diagonal -->
-        <line x1="${x}" y1="${y - 18}" x2="${x}" y2="${y - 12}" stroke="${t.ink}" stroke-width="1.6"/>
-        <line x1="${x}" y1="${y + 12}" x2="${x}" y2="${y + 18}" stroke="${t.ink}" stroke-width="1.6"/>
-        <line x1="${x - 9}" y1="${y - 12}" x2="${x + 10}" y2="${y - 12}" stroke="${t.ink}" stroke-width="1.4"/>
-        <line x1="${x - 9}" y1="${y + 12}" x2="${x + 10}" y2="${y + 12}" stroke="${t.ink}" stroke-width="1.4"/>
-        <line x1="${x - 9}" y1="${y - 12}" x2="${x - 9}" y2="${y + 12}" stroke="${t.ink}" stroke-width="1.4"/>
-        <path d="M ${x - 15} ${y - 7} Q ${x - 10} ${y} ${x - 15} ${y + 7}" fill="none" stroke="${t.ink}" stroke-width="1.5"/>
-        <path d="M ${x - 3} ${y - 7} Q ${x - 8} ${y} ${x - 3} ${y + 7}" fill="none" stroke="${t.ink}" stroke-width="1.5"/>
-        <line x1="${x - 17}" y1="${y + 8}" x2="${x - 1}" y2="${y - 8}" stroke="${t.airOn}" stroke-width="1.5" marker-end="url(#arrow-xs)"/>
+        <title>${tag} (${roleLabel} ${pct}%) — toque para ajustar fluxo</title>
+        <rect x="${hitX}" y="${y - 18}" width="108" height="36" rx="4" fill="transparent"/>
+        <rect class="valve-hit-ring" x="${x - 20}" y="${y - 16}" width="40" height="32" rx="3" fill="${t.card}" stroke="${t.muted}" stroke-width="1.1" stroke-dasharray="3 2"/>
+        <line x1="${x}" y1="${y - 16}" x2="${x}" y2="${y - 10}" stroke="${t.ink}" stroke-width="1.5"/>
+        <line x1="${x}" y1="${y + 10}" x2="${x}" y2="${y + 16}" stroke="${t.ink}" stroke-width="1.5"/>
+        <line x1="${x - 8}" y1="${y - 10}" x2="${x + 9}" y2="${y - 10}" stroke="${t.ink}" stroke-width="1.3"/>
+        <line x1="${x - 8}" y1="${y + 10}" x2="${x + 9}" y2="${y + 10}" stroke="${t.ink}" stroke-width="1.3"/>
+        <line x1="${x - 8}" y1="${y - 10}" x2="${x - 8}" y2="${y + 10}" stroke="${t.ink}" stroke-width="1.3"/>
+        <path d="M ${x - 13} ${y - 6} Q ${x - 9} ${y} ${x - 13} ${y + 6}" fill="none" stroke="${t.ink}" stroke-width="1.4"/>
+        <path d="M ${x - 3} ${y - 6} Q ${x - 7} ${y} ${x - 3} ${y + 6}" fill="none" stroke="${t.ink}" stroke-width="1.4"/>
+        <line x1="${x - 15}" y1="${y + 7}" x2="${x - 1}" y2="${y - 7}" stroke="${t.airOn}" stroke-width="1.4" marker-end="url(#arrow-xs)"/>
 
-        <!-- Ramo direito: Válvula de retenção (esfera + assento em V, bloqueia descida/exaustão) -->
-        <line x1="${x + 10}" y1="${y - 12}" x2="${x + 10}" y2="${y - 4}" stroke="${t.ink}" stroke-width="1.4"/>
-        <line x1="${x + 10}" y1="${y + 4}" x2="${x + 10}" y2="${y + 12}" stroke="${t.ink}" stroke-width="1.4"/>
-        <polyline points="${x + 5},${y + 3} ${x + 10},${y - 4} ${x + 15},${y + 3}" fill="none" stroke="${t.ink}" stroke-width="1.5"/>
-        <circle cx="${x + 10}" cy="${y + 2}" r="3" fill="${t.card}" stroke="${t.ink}" stroke-width="1.4"/>
+        <!-- Retenção em paralelo -->
+        <line x1="${x + 9}" y1="${y - 10}" x2="${x + 9}" y2="${y - 3}" stroke="${t.ink}" stroke-width="1.3"/>
+        <line x1="${x + 9}" y1="${y + 3}" x2="${x + 9}" y2="${y + 10}" stroke="${t.ink}" stroke-width="1.3"/>
+        <polyline points="${x + 5},${y + 3} ${x + 9},${y - 3} ${x + 13},${y + 3}" fill="none" stroke="${t.ink}" stroke-width="1.4"/>
+        <circle cx="${x + 9}" cy="${y + 2}" r="2.7" fill="${t.card}" stroke="${t.ink}" stroke-width="1.3"/>
 
-        <text x="${x + 26}" y="${y + 4}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="${t.airOn}">${label} ${pct}% ✎</text>
+        <!-- Etiqueta oficial -->
+        <text x="${tx}" y="${y - 2}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="${anchor}" fill="${t.ink}">${tag}</text>
+        <text x="${tx}" y="${y + 10}" font-size="9" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="${anchor}" fill="${t.airOn}">${roleLabel} ${pct}% ✎</text>
       </g>
     `;
   }
 
-  // Válvula Direcional 5/2 Vias (Símbolo FluidSIM com portas 1,2,3,4,5 + silenciadores)
-  _drawValve52(x, y, cyl, leftActuator, rightActuator, label, valveControlId, t) {
+  // Nível 3: Válvula Direcional 5/2 Vias (FluidSIM)
+  _drawValve52(x, y, cyl, leftActuator, rightActuator, tag, valveControlId, t) {
     const boxW = 46;
-    const boxH = 42;
+    const boxH = 40;
     const active = cyl.valveState === 1;
     const fillLeft = active ? t.valveActive : t.card;
     const fillRight = !active ? t.valveActive : t.card;
 
     return `
       <g class="svg-valve-touch" data-valve-control="${valveControlId}">
-        <title>Válvula Direcional 5/2 vias (${label}) — toque para abrir regulagem</title>
+        <title>Válvula Direcional 5/2 vias ${tag} — toque para abrir regulagem</title>
+        <rect x="${x}" y="${y - 24}" width="${boxW * 2}" height="${boxH + 38}" rx="4" fill="transparent"/>
         ${leftActuator}
 
         <rect class="hover-target valve-hit-ring" x="${x}" y="${y}" width="${boxW}" height="${boxH}" fill="${fillLeft}" stroke="${t.ink}" stroke-width="2"/>
         <rect class="hover-target valve-hit-ring" x="${x + boxW}" y="${y}" width="${boxW}" height="${boxH}" fill="${fillRight}" stroke="${t.ink}" stroke-width="2"/>
 
-        <!-- Quadrado Esquerdo (Acionada: 1->4, 2->3, 5 tampado) -->
+        <!-- Quadrado Esquerdo (1->4, 2->3, 5 tampado) -->
         <line x1="${x + 23}" y1="${y + boxH - 2}" x2="${x + 11}" y2="${y + 5}" stroke="${active ? t.airOn : t.ink}" stroke-width="1.7" marker-end="url(#arrow-sm)"/>
         <line x1="${x + 35}" y1="${y + 3}" x2="${x + 35}" y2="${y + boxH - 5}" stroke="${t.muted}" stroke-width="1.5" marker-end="url(#arrow-sm)"/>
-        <line x1="${x + 11}" y1="${y + boxH}" x2="${x + 11}" y2="${y + boxH - 9}" stroke="${t.ink}" stroke-width="1.6"/>
-        <line x1="${x + 7}" y1="${y + boxH - 9}" x2="${x + 15}" y2="${y + boxH - 9}" stroke="${t.ink}" stroke-width="2"/>
+        <line x1="${x + 11}" y1="${y + boxH}" x2="${x + 11}" y2="${y + boxH - 8}" stroke="${t.ink}" stroke-width="1.5"/>
+        <line x1="${x + 7}" y1="${y + boxH - 8}" x2="${x + 15}" y2="${y + boxH - 8}" stroke="${t.ink}" stroke-width="2"/>
 
-        <!-- Quadrado Direito (Repouso: 1->2, 4->5, 3 tampado) -->
+        <!-- Quadrado Direito (1->2, 4->5, 3 tampado) -->
         <line x1="${x + boxW + 23}" y1="${y + boxH - 2}" x2="${x + boxW + 35}" y2="${y + 5}" stroke="${!active ? t.airOn : t.ink}" stroke-width="1.7" marker-end="url(#arrow-sm)"/>
         <line x1="${x + boxW + 11}" y1="${y + 3}" x2="${x + boxW + 11}" y2="${y + boxH - 5}" stroke="${t.muted}" stroke-width="1.5" marker-end="url(#arrow-sm)"/>
-        <line x1="${x + boxW + 35}" y1="${y + boxH}" x2="${x + boxW + 35}" y2="${y + boxH - 9}" stroke="${t.ink}" stroke-width="1.6"/>
-        <line x1="${x + boxW + 31}" y1="${y + boxH - 9}" x2="${x + boxW + 39}" y2="${y + boxH - 9}" stroke="${t.ink}" stroke-width="2"/>
+        <line x1="${x + boxW + 35}" y1="${y + boxH}" x2="${x + boxW + 35}" y2="${y + boxH - 8}" stroke="${t.ink}" stroke-width="1.5"/>
+        <line x1="${x + boxW + 31}" y1="${y + boxH - 8}" x2="${x + boxW + 39}" y2="${y + boxH - 8}" stroke="${t.ink}" stroke-width="2"/>
 
         ${rightActuator}
 
-        <!-- Numeração ISO 1219 das portas (sobre a posição de repouso) -->
-        <text x="${x + boxW + 7}" y="${y - 4}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="${t.muted}">4</text>
-        <text x="${x + boxW + 36}" y="${y - 4}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="${t.muted}">2</text>
-        <text x="${x + boxW + 2}" y="${y + boxH + 14}" font-size="9" font-family="JetBrains Mono, monospace" fill="${t.muted}">5</text>
-        <text x="${x + boxW + 23}" y="${y + boxH + 14}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle" fill="${t.ink}">1</text>
-        <text x="${x + boxW + 41}" y="${y + boxH + 14}" font-size="9" font-family="JetBrains Mono, monospace" fill="${t.muted}">3</text>
+        <!-- Portas 4, 2, 5, 1, 3 + Silenciadores (posicionados sem cruzar linhas) -->
+        <text x="${x + boxW + 7}" y="${y - 4}" font-size="9" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="end" fill="${t.muted}">4</text>
+        <text x="${x + boxW + 40}" y="${y - 4}" font-size="9" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="start" fill="${t.muted}">2</text>
+        <text x="${x + boxW + 3}" y="${y + boxH + 12}" font-size="8.5" font-family="JetBrains Mono, monospace" text-anchor="end" fill="${t.muted}">5</text>
+        <text x="${x + boxW + 27}" y="${y + boxH + 12}" font-size="9" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="start" fill="${t.ink}">1</text>
+        <text x="${x + boxW + 43}" y="${y + boxH + 12}" font-size="8.5" font-family="JetBrains Mono, monospace" text-anchor="start" fill="${t.muted}">3</text>
 
-        <!-- Silenciadores (triângulos invertidos FluidSIM nas exaustões 5 e 3) -->
-        <polygon points="${x + boxW + 11},${y + boxH + 1} ${x + boxW + 6},${y + boxH + 9} ${x + boxW + 16},${y + boxH + 9}" fill="none" stroke="${t.muted}" stroke-width="1.2"/>
-        <polygon points="${x + boxW + 35},${y + boxH + 1} ${x + boxW + 30},${y + boxH + 9} ${x + boxW + 40},${y + boxH + 9}" fill="none" stroke="${t.muted}" stroke-width="1.2"/>
+        <polygon points="${x + boxW + 11},${y + boxH + 1} ${x + boxW + 6},${y + boxH + 8} ${x + boxW + 16},${y + boxH + 8}" fill="none" stroke="${t.muted}" stroke-width="1.1"/>
+        <polygon points="${x + boxW + 35},${y + boxH + 1} ${x + boxW + 30},${y + boxH + 8} ${x + boxW + 40},${y + boxH + 8}" fill="none" stroke="${t.muted}" stroke-width="1.1"/>
 
-        <text x="${x + boxW}" y="${y + boxH + 31}" font-size="10.5" font-weight="700" text-anchor="middle" fill="${t.ink}">${label}</text>
+        <!-- Etiqueta oficial da válvula (acima da área de portas e atuadores) -->
+        <text x="${x + 22}" y="${y - 16}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle" fill="${t.ink}">${tag}</text>
       </g>
     `;
   }
 
-  // Válvula 3/2 Vias NF com Botão Pulsador e Retorno por Mola (Símbolo Autêntico FluidSIM)
-  _drawValve32Button(x, y, label, action, active, supplyOn, t) {
+  // Nível 2: Válvula de Simultaneidade "E" (AND — FluidSIM carretel em "H")
+  _drawAndValve(x, y, tag, outOn, t) {
+    return `
+      <g>
+        <title>${tag} — Válvula de Simultaneidade "E" (AND)</title>
+        <rect x="${x - 30}" y="${y - 13}" width="60" height="26" fill="${outOn ? t.valveActive : t.card}" stroke="${outOn ? t.airOn : t.ink}" stroke-width="1.8"/>
+        <line x1="${x - 30}" y1="${y}" x2="${x - 13}" y2="${y}" stroke="${t.ink}" stroke-width="1.6"/>
+        <line x1="${x + 13}" y1="${y}" x2="${x + 30}" y2="${y}" stroke="${t.ink}" stroke-width="1.6"/>
+        <line x1="${x - 13}" y1="${y - 8}" x2="${x - 13}" y2="${y + 8}" stroke="${t.ink}" stroke-width="2.2"/>
+        <line x1="${x + 13}" y1="${y - 8}" x2="${x + 13}" y2="${y + 8}" stroke="${t.ink}" stroke-width="2.2"/>
+        <line x1="${x - 13}" y1="${y}" x2="${x + 13}" y2="${y}" stroke="${t.ink}" stroke-width="1.9"/>
+        <line x1="${x}" y1="${y - 13}" x2="${x}" y2="${y}" stroke="${outOn ? t.airOn : t.ink}" stroke-width="1.6"/>
+        <text x="${x - 34}" y="${y - 5}" font-size="8" font-family="JetBrains Mono, monospace" text-anchor="end" fill="${t.muted}">1(X)</text>
+        <text x="${x + 34}" y="${y - 5}" font-size="8" font-family="JetBrains Mono, monospace" text-anchor="start" fill="${t.muted}">1(Y)</text>
+        <text x="${x + 6}" y="${y - 17}" font-size="8" font-family="JetBrains Mono, monospace" fill="${t.muted}">2</text>
+        <text x="${x}" y="${y + 23}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle" fill="${outOn ? t.airOn : t.ink}">${tag}</text>
+        <text x="${x}" y="${y + 34}" font-size="8.5" font-family="JetBrains Mono, monospace" font-weight="600" text-anchor="middle" fill="${t.muted}">Válvula "E" (AND)</text>
+      </g>
+    `;
+  }
+
+  // Nível 1: Válvula 3/2 Vias NF com Botão ou Rolete e Retorno por Mola (FluidSIM)
+  _drawValve32(x, y, tag, subLabel, action, active, supplyOn, isRoller, t) {
     const w = 32;
     const h = 30;
     const fillL = active ? t.valveActive : t.card;
     const fillR = !active ? t.valveActive : t.card;
 
-    return `
-      <g class="svg-interactive" data-action="${action}">
-        <title>Válvula 3/2 Vias NF (${label}) com botão e retorno por mola — clique ou segure</title>
-        <!-- Botão pulsador FluidSIM à esquerda -->
+    const leftAct = isRoller
+      ? `
+        <line x1="${x - 14}" y1="${y + 15}" x2="${x}" y2="${y + 15}" stroke="${t.ink}" stroke-width="1.5"/>
+        <circle cx="${x - 18}" cy="${y + 15}" r="5" fill="${active ? t.sensorBg : t.card}" stroke="${active ? t.sensorOn : t.ink}" stroke-width="1.6"/>
+        <circle cx="${x - 18}" cy="${y + 15}" r="1.5" fill="${t.ink}"/>`
+      : `
         <line x1="${x - 14}" y1="${y + 11}" x2="${x}" y2="${y + 11}" stroke="${t.ink}" stroke-width="1.6"/>
         <line x1="${x - 14}" y1="${y + 19}" x2="${x}" y2="${y + 19}" stroke="${t.ink}" stroke-width="1.6"/>
-        <path d="M ${x - 14} ${y + 7} A 7 8 0 0 0 ${x - 14} ${y + 23} Z" fill="${active ? t.airOn : t.barrelCap}" stroke="${t.ink}" stroke-width="1.6"/>
+        <path d="M ${x - 14} ${y + 7} A 7 8 0 0 0 ${x - 14} ${y + 23} Z" fill="${active ? t.airOn : t.barrelCap}" stroke="${t.ink}" stroke-width="1.6"/>`;
 
-        <!-- Corpo 3/2 (duas posições) -->
+    return `
+      <g class="svg-interactive" data-action="${action}">
+        <title>Válvula 3/2 Vias NF ${tag} (${subLabel}) — clique ou segure</title>
+        <rect x="${x - 24}" y="${y - 18}" width="${2 * w + 46}" height="${h + 30}" rx="4" fill="transparent"/>
+        ${leftAct}
+
         <rect class="hover-target" x="${x}" y="${y}" width="${w}" height="${h}" fill="${fillL}" stroke="${t.ink}" stroke-width="1.8"/>
         <rect class="hover-target" x="${x + w}" y="${y}" width="${w}" height="${h}" fill="${fillR}" stroke="${t.ink}" stroke-width="1.8"/>
 
@@ -285,80 +344,62 @@ export class SchematicRenderer {
         <line x1="${x + 22}" y1="${y + h}" x2="${x + 22}" y2="${y + h - 7}" stroke="${t.ink}" stroke-width="1.4"/>
         <line x1="${x + 18}" y1="${y + h - 7}" x2="${x + 26}" y2="${y + h - 7}" stroke="${t.ink}" stroke-width="1.8"/>
 
-        <!-- Quadrado Direito (Repouso NF: 1 tampado, 2->3 exaustão) -->
+        <!-- Quadrado Direito (Repouso NF: 1 tampado, 2->3) -->
         <line x1="${x + w + 10}" y1="${y + h}" x2="${x + w + 10}" y2="${y + h - 7}" stroke="${t.ink}" stroke-width="1.4"/>
         <line x1="${x + w + 6}" y1="${y + h - 7}" x2="${x + w + 14}" y2="${y + h - 7}" stroke="${t.ink}" stroke-width="1.8"/>
         <line x1="${x + w + 10}" y1="${y + 2}" x2="${x + w + 22}" y2="${y + h - 4}" stroke="${t.muted}" stroke-width="1.5" marker-end="url(#arrow-xs)"/>
 
-        <!-- Mola de retorno à direita -->
+        <!-- Mola de retorno -->
         <polyline points="${x + 2 * w},${y + 15} ${x + 2 * w + 4},${y + 9} ${x + 2 * w + 8},${y + 21} ${x + 2 * w + 12},${y + 9} ${x + 2 * w + 16},${y + 21} ${x + 2 * w + 20},${y + 15}" fill="none" stroke="${t.ink}" stroke-width="1.5"/>
 
-        <!-- Portas 2, 1, 3 + Exaustão -->
-        <text x="${x + w + 5}" y="${y - 4}" font-size="8.5" font-family="JetBrains Mono, monospace" fill="${t.muted}">2</text>
-        <text x="${x + w + 6}" y="${y + h + 11}" font-size="8.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="${t.ink}">1</text>
-        <text x="${x + w + 26}" y="${y + h + 11}" font-size="8.5" font-family="JetBrains Mono, monospace" fill="${t.muted}">3</text>
+        <!-- Portas 2, 1, 3 (à direita dos tubos verticais, sem colisão) -->
+        <text x="${x + w + 14}" y="${y - 4}" font-size="8.5" font-family="JetBrains Mono, monospace" fill="${t.muted}">2</text>
+        <text x="${x + w + 13}" y="${y + h + 11}" font-size="8.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="${t.ink}">1</text>
+        <text x="${x + w + 28}" y="${y + h + 11}" font-size="8.5" font-family="JetBrains Mono, monospace" fill="${t.muted}">3</text>
         <polygon points="${x + w + 22},${y + h + 1} ${x + w + 18},${y + h + 7} ${x + w + 26},${y + h + 7}" fill="none" stroke="${t.muted}" stroke-width="1.1"/>
 
-        <!-- Identificação -->
-        <text x="${x + w}" y="${y + h + 27}" font-size="10.5" font-weight="700" text-anchor="middle" fill="${active ? t.airOn : t.ink}">${label} (3/2 NF)</text>
-        <line x1="${x + w + 10}" y1="${y + h}" x2="${x + w + 10}" y2="${y + h + 12}" ${this._lineStyle(supplyOn, t)}/>
+        <!-- Etiquetas oficiais (acima da válvula, livres da porta 2) -->
+        <text x="${x + 14}" y="${y - 12}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle" fill="${active ? t.airOn : t.ink}">${tag}</text>
+        <text x="${x + w + 38}" y="${y + 5}" font-size="8.5" font-family="JetBrains Mono, monospace" fill="${t.muted}">${subLabel}</text>
       </g>
     `;
   }
 
-  // Válvula de Simultaneidade "E" (AND — Símbolo oficial FluidSIM com carretel em "H")
-  _drawAndValve(x, y, outOn, t) {
-    return `
-      <g>
-        <title>Válvula de Simultaneidade "E" (AND) — libera saída 2 somente com X e Y pressurizados</title>
-        <rect x="${x - 28}" y="${y - 14}" width="56" height="28" fill="${outOn ? t.valveActive : t.card}" stroke="${outOn ? t.airOn : t.ink}" stroke-width="1.8"/>
-        <!-- Carretel interno em "H" característico do FluidSIM -->
-        <line x1="${x - 28}" y1="${y}" x2="${x - 12}" y2="${y}" stroke="${t.ink}" stroke-width="1.6"/>
-        <line x1="${x + 12}" y1="${y}" x2="${x + 28}" y2="${y}" stroke="${t.ink}" stroke-width="1.6"/>
-        <line x1="${x - 12}" y1="${y - 9}" x2="${x - 12}" y2="${y + 9}" stroke="${t.ink}" stroke-width="2.2"/>
-        <line x1="${x + 12}" y1="${y - 9}" x2="${x + 12}" y2="${y + 9}" stroke="${t.ink}" stroke-width="2.2"/>
-        <line x1="${x - 12}" y1="${y}" x2="${x + 12}" y2="${y}" stroke="${t.ink}" stroke-width="2"/>
-        <line x1="${x}" y1="${y - 14}" x2="${x}" y2="${y}" stroke="${outOn ? t.airOn : t.ink}" stroke-width="1.6"/>
-        <text x="${x}" y="${y + 24}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle" fill="${outOn ? t.airOn : t.muted}">Válvula "E" (AND)</text>
-      </g>
-    `;
-  }
-
-  // Fonte de Ar Comprimido (Triângulo FluidSIM) + Unidade de Conservação FRL (ISO 1219 / FluidSIM)
+  // Nível 0 (Base da Pirâmide): Fonte de Ar (△) + Unidade de Conservação FRL (0Z1)
   _drawFRL(x, y, t) {
     const supplyOn = !this.engine.estop && this.engine.supplyPressure > 0.1;
     const angle = -130 + (this.engine.supplyPressure / 10) * 260;
     const rad = (angle * Math.PI) / 180;
     const nx = x + 68 + Math.sin(rad) * 8;
-    const ny = y - 16 - Math.cos(rad) * 8;
+    const ny = y - 14 - Math.cos(rad) * 8;
 
     return `
       <g class="svg-valve-touch" data-valve-control="frl">
-        <title>Fonte de Ar + Unidade FRL (Filtro, Regulador c/ Manômetro e Lubrificador) — toque para regular Pressão</title>
+        <title>0Z1 — Fonte de Ar + Unidade de Conservação FRL — toque para regular Pressão (bar)</title>
+        <rect x="${x - 14}" y="${y - 26}" width="260" height="66" rx="4" fill="transparent"/>
         <!-- Triângulo Fonte de Ar Comprimido (FluidSIM) -->
         <polygon points="${x - 10},${y + 28} ${x + 10},${y + 28} ${x},${y + 10}" fill="${supplyOn ? t.valveActive : '#fee2e2'}" stroke="${supplyOn ? t.airOn : '#dc2626'}" stroke-width="2"/>
         <line x1="${x + 5}" y1="${y + 19}" x2="${x + 24}" y2="${y + 19}" ${this._lineStyle(supplyOn, t)}/>
 
         <!-- Bloco FRL Simplificado FluidSIM -->
         <rect class="valve-hit-ring" x="${x + 24}" y="${y + 2}" width="84" height="34" rx="2" fill="${t.card}" stroke="${t.ink}" stroke-width="1.9"/>
-        <!-- Divisor Filtro (losango/linha tracejada) -->
         <line x1="${x + 48}" y1="${y + 2}" x2="${x + 48}" y2="${y + 36}" stroke="${t.ink}" stroke-width="1.3"/>
         <line x1="${x + 36}" y1="${y + 5}" x2="${x + 36}" y2="${y + 33}" stroke="${t.ink}" stroke-width="1.3" stroke-dasharray="3 2"/>
         <polyline points="${x + 31},${y + 28} ${x + 36},${y + 33} ${x + 41},${y + 28}" fill="none" stroke="${t.ink}" stroke-width="1.2"/>
-        <!-- Regulador (meio) + Seta diagonal -->
         <line x1="${x + 56}" y1="${y + 27}" x2="${x + 76}" y2="${y + 9}" stroke="${t.ink}" stroke-width="1.5" marker-end="url(#arrow-xs)"/>
-        <!-- Lubrificador (direita) -->
         <line x1="${x + 84}" y1="${y + 2}" x2="${x + 84}" y2="${y + 36}" stroke="${t.ink}" stroke-width="1.3"/>
         <line x1="${x + 96}" y1="${y + 4}" x2="${x + 96}" y2="${y + 16}" stroke="${t.ink}" stroke-width="1.8"/>
 
-        <!-- Manômetro Bourdon no topo do regulador -->
-        <line x1="${x + 68}" y1="${y + 2}" x2="${x + 68}" y2="${y - 5}" stroke="${t.ink}" stroke-width="1.5"/>
-        <circle cx="${x + 68}" cy="${y - 16}" r="11" fill="${t.card}" stroke="${t.ink}" stroke-width="1.7"/>
-        <line x1="${x + 68}" y1="${y - 16}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="${supplyOn ? '#ef4444' : t.muted}" stroke-width="1.6" stroke-linecap="round"/>
-        <circle cx="${x + 68}" cy="${y - 16}" r="1.8" fill="${t.ink}"/>
+        <!-- Manômetro Bourdon -->
+        <line x1="${x + 68}" y1="${y + 2}" x2="${x + 68}" y2="${y - 3}" stroke="${t.ink}" stroke-width="1.5"/>
+        <circle cx="${x + 68}" cy="${y - 14}" r="10.5" fill="${t.card}" stroke="${t.ink}" stroke-width="1.7"/>
+        <line x1="${x + 68}" y1="${y - 14}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="${supplyOn ? '#ef4444' : t.muted}" stroke-width="1.6" stroke-linecap="round"/>
+        <circle cx="${x + 68}" cy="${y - 14}" r="1.8" fill="${t.ink}"/>
 
-        <text x="${x + 66}" y="${y + 50}" font-size="10" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle" fill="${supplyOn ? t.airOn : '#ef4444'}">
-          ${this.engine.estop ? 'E-STOP (0 bar)' : `FRL ${this.engine.supplyPressure.toFixed(1)} bar ✎`}
+        <!-- Etiqueta 0Z1 (à direita da linha vertical de saída, sem sobreposição) -->
+        <text x="${x + 136}" y="${y + 15}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="${t.ink}">0Z1 • Unidade FRL</text>
+        <text x="${x + 136}" y="${y + 29}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="${supplyOn ? t.airOn : '#ef4444'}">
+          ${this.engine.estop ? 'E-STOP (0.0 bar)' : `${this.engine.supplyPressure.toFixed(1)} bar ✎`}
         </text>
       </g>
     `;
@@ -372,7 +413,6 @@ export class SchematicRenderer {
     const strokeCol = energized ? t.solenoidOn : t.ink;
     const wrap = action ? `class="svg-interactive" data-action="${action}"` : '';
 
-    // Lâmina do contato (NA ou NF)
     const blade = closed
       ? `<line x1="${x}" y1="${y}" x2="${x}" y2="${y + 24}" stroke="${strokeCol}" stroke-width="2.4"/>`
       : isNF
@@ -383,7 +423,6 @@ export class SchematicRenderer {
       ? `<line x1="${x - 2}" y1="${y + 5}" x2="${x + 6}" y2="${y + 5}" stroke="${strokeCol}" stroke-width="1.8"/>`
       : '';
 
-    // Atuador à esquerda do contato (Botão, Cogumelo E-STOP, ou Rolete Fim de Curso)
     let actSvg = '';
     if (actuatorType === 'button') {
       actSvg = `
@@ -431,122 +470,161 @@ export class SchematicRenderer {
   }
 
   /* ==========================================================================
-     CIRCUITOS: POTÊNCIA PNEUMÁTICA À ESQUERDA | COMANDO À DIREITA
+     CIRCUITOS 1, 2, 3 e 5 — PIRÂMIDE PNEUMÁTICA COMPLETA (NÍVEIS 5 → 0)
      ========================================================================== */
 
-  // Circuitos 1, 2, 3, 5 (Pneumática Pura — Potência à Esquerda + Comando Pneumático à Direita)
-  _buildSingleSvg(circuit, t) {
+  _buildPneumaticPyramidSvg(circuit, t) {
     const cA = this.engine.cylA;
     const supplyOn = !this.engine.estop && this.engine.supplyPressure > 0.1;
     const line4On = supplyOn && cA.valveState === 1;
     const line2On = supplyOn && cA.valveState === 0;
 
-    // Lado Esquerdo: Potência (Cilindro 1A + V2/V1 + 1V1 + FRL)
-    const cylX = 115;
-    const vx = 185;
-    const vy = 236;
+    // Eixo central da Pirâmide (x = 460 dentro de viewBox 0..820, deixando 0..136 para etiquetas dos níveis)
+    const cx = 460;
+    const cylX = cx - 125;      // 335..515 (haste + régua vai até ~633)
+    const cylY = 58;
+    const port4X = cylX + 16;   // 351
+    const port2X = cylX + 164;  // 499
+
+    const lvl4Y = 152;          // Nível 4: Reguladoras 1V2 / 1V3
+    const vx = cx - 69;         // 391 (centro da posição de repouso: vx+69 = 460)
+    const vy = 224;             // Nível 3: Válvula 5/2 (1V1)
+    const lvl2Y = 312;          // Nível 2: Processamento (1V4 AND / Sinais)
+    const lvl1Y = 382;          // Nível 1: Entrada de Sinais (1S3/B1 e 1S4/B2)
+    const manifoldY = 442;      // Barramento principal de ar (alimentação)
+    const frlX = 290;
+    const frlY = 468;           // Nível 0: Alimentação 0Z1 (FRL)
+
+    const levels = [
+      { num: 'NÍVEL 5', title: 'Atuadores (1A)', yTop: 18 },
+      { num: 'NÍVEL 4', title: 'Reg. Fluxo (1V2/1V3)', yTop: 118 },
+      { num: 'NÍVEL 3', title: 'Controle 5/2 (1V1)', yTop: 192 },
+      { num: 'NÍVEL 2', title: 'Processamento', yTop: 282 },
+      { num: 'NÍVEL 1', title: 'Entrada Sinais (3/2)', yTop: 356 },
+      { num: 'NÍVEL 0', title: 'Alimentação (0Z1)', yTop: 452 },
+    ];
+
+    // Atuadores laterais da válvula 1V1 (Nível 3)
     let leftAct = '';
     let rightAct = '';
-
     if (circuit.id === 'direct_52') {
       const b1On = this.engine.inputs.b1;
       leftAct = `
         <g class="svg-interactive" data-action="b1">
-          <line x1="${vx - 18}" y1="${vy + 16}" x2="${vx}" y2="${vy + 16}" stroke="${t.ink}" stroke-width="1.6"/>
-          <line x1="${vx - 18}" y1="${vy + 26}" x2="${vx}" y2="${vy + 26}" stroke="${t.ink}" stroke-width="1.6"/>
-          <path d="M ${vx - 18} ${vy + 10} A 9 11 0 0 0 ${vx - 18} ${vy + 32} Z" fill="${b1On ? t.airOn : t.barrelCap}" stroke="${t.ink}" stroke-width="1.7"/>
-          <text x="${vx - 14}" y="${vy + 6}" font-size="10" font-weight="700" text-anchor="middle" fill="${b1On ? t.airOn : t.ink}">B1</text>
+          <line x1="${vx - 18}" y1="${vy + 15}" x2="${vx}" y2="${vy + 15}" stroke="${t.ink}" stroke-width="1.6"/>
+          <line x1="${vx - 18}" y1="${vy + 25}" x2="${vx}" y2="${vy + 25}" stroke="${t.ink}" stroke-width="1.6"/>
+          <path d="M ${vx - 18} ${vy + 9} A 9 11 0 0 0 ${vx - 18} ${vy + 31} Z" fill="${b1On ? t.airOn : t.barrelCap}" stroke="${t.ink}" stroke-width="1.7"/>
+          <text x="${vx - 14}" y="${vy + 5}" font-size="9.5" font-weight="700" text-anchor="middle" fill="${b1On ? t.airOn : t.ink}">B1</text>
         </g>`;
-      rightAct = `<polyline points="${vx + 92},${vy + 21} ${vx + 98},${vy + 13} ${vx + 104},${vy + 29} ${vx + 110},${vy + 13} ${vx + 116},${vy + 29} ${vx + 122},${vy + 21}" fill="none" stroke="${t.ink}" stroke-width="1.7"/>`;
+      rightAct = `<polyline points="${vx + 92},${vy + 20} ${vx + 98},${vy + 12} ${vx + 104},${vy + 28} ${vx + 110},${vy + 12} ${vx + 116},${vy + 28} ${vx + 122},${vy + 20}" fill="none" stroke="${t.ink}" stroke-width="1.7"/>`;
     } else {
-      const p14 = this.engine.inputs.b1 || (circuit.id === 'two_hand_safety' && cA.valveState === 1) || (circuit.id === 'auto_cycle' && cA.valveState === 1);
-      const p12 = this.engine.inputs.b2 || (circuit.id === 'auto_cycle' && cA.valveState === 0);
+      const p14 = this.engine.inputs.b1 || (circuit.id === 'two_hand_safety' && cA.valveState === 1) || (circuit.id === 'auto_cycle' && cA.s1);
+      const p12 = this.engine.inputs.b2 || (circuit.id === 'auto_cycle' && cA.s2);
       leftAct = `
-        <rect x="${vx - 24}" y="${vy + 11}" width="24" height="20" fill="${p14 ? t.valveActive : t.card}" stroke="${p14 ? t.airOn : t.ink}" stroke-width="1.6"/>
-        <polygon points="${vx - 19},${vy + 16} ${vx - 19},${vy + 26} ${vx - 7},${vy + 21}" fill="${p14 ? t.airOn : t.muted}"/>
-        <text x="${vx - 12}" y="${vy + 7}" font-size="9.5" font-family="JetBrains Mono, monospace" text-anchor="middle" fill="${t.muted}">14</text>`;
+        <rect x="${vx - 24}" y="${vy + 10}" width="24" height="20" fill="${p14 ? t.valveActive : t.card}" stroke="${p14 ? t.airOn : t.ink}" stroke-width="1.6"/>
+        <polygon points="${vx - 19},${vy + 15} ${vx - 19},${vy + 25} ${vx - 7},${vy + 20}" fill="${p14 ? t.airOn : t.muted}"/>
+        <text x="${vx - 12}" y="${vy + 6}" font-size="9" font-family="JetBrains Mono, monospace" text-anchor="middle" fill="${t.muted}">14</text>`;
       if (circuit.id === 'two_hand_safety') {
-        rightAct = `<polyline points="${vx + 92},${vy + 21} ${vx + 98},${vy + 13} ${vx + 104},${vy + 29} ${vx + 110},${vy + 13} ${vx + 116},${vy + 29} ${vx + 122},${vy + 21}" fill="none" stroke="${t.ink}" stroke-width="1.7"/>`;
+        rightAct = `<polyline points="${vx + 92},${vy + 20} ${vx + 98},${vy + 12} ${vx + 104},${vy + 28} ${vx + 110},${vy + 12} ${vx + 116},${vy + 28} ${vx + 122},${vy + 20}" fill="none" stroke="${t.ink}" stroke-width="1.7"/>`;
       } else {
         rightAct = `
-          <rect x="${vx + 92}" y="${vy + 11}" width="24" height="20" fill="${p12 ? t.valveActive : t.card}" stroke="${p12 ? t.airOn : t.ink}" stroke-width="1.6"/>
-          <polygon points="${vx + 111},${vy + 16} ${vx + 111},${vy + 26} ${vx + 99},${vy + 21}" fill="${p12 ? t.airOn : t.muted}"/>
-          <text x="${vx + 104}" y="${vy + 7}" font-size="9.5" font-family="JetBrains Mono, monospace" text-anchor="middle" fill="${t.muted}">12</text>`;
+          <rect x="${vx + 92}" y="${vy + 10}" width="24" height="20" fill="${p12 ? t.valveActive : t.card}" stroke="${p12 ? t.airOn : t.ink}" stroke-width="1.6"/>
+          <polygon points="${vx + 111},${vy + 15} ${vx + 111},${vy + 25} ${vx + 99},${vy + 20}" fill="${p12 ? t.airOn : t.muted}"/>
+          <text x="${vx + 104}" y="${vy + 6}" font-size="9" font-family="JetBrains Mono, monospace" text-anchor="middle" fill="${t.muted}">12</text>`;
       }
     }
 
-    const path4 = `M ${vx + 57} ${vy} L ${vx + 57} 182 L ${cylX + 16} 182 L ${cylX + 16} 118`;
-    const path2 = `M ${vx + 81} ${vy} L ${vx + 81} 182 L ${cylX + 174} 182 L ${cylX + 174} 118`;
-    const pathSupply = `M 128 342 L ${vx + 69} 342 L ${vx + 69} ${vy + 42}`;
+    // Tubulação de Potência: Nível 3 (1V1) -> Nível 4 (1V2/1V3) -> Nível 5 (1A)
+    const p4 = `M ${vx + 57} ${vy} L ${vx + 57} 184 L ${port4X} 184 L ${port4X} ${cylY + 50}`;
+    const p2 = `M ${vx + 81} ${vy} L ${vx + 81} 184 L ${port2X} 184 L ${port2X} ${cylY + 50}`;
 
-    // Lado Direito: Circuito de Comando Pneumático (x: 475..825)
-    let rightSectionTitle = 'COMANDO PNEUMÁTICO (SINAL PILOTO)';
-    let commandHtml = '';
+    // Alimentação da Base (0Z1 Nível 0) -> Manifold -> 1V1 (porta 1 no Nível 3)
+    const pFrlOut = `M ${frlX + 108} ${frlY + 19} L ${frlX + 126} ${frlY + 19} L ${frlX + 126} ${manifoldY}`;
+    const pMain1V1 = `M ${vx + 69} ${manifoldY} L ${vx + 69} ${vy + 40}`;
+
+    // Níveis 1 e 2 conforme o circuito
+    let lowerPyramidHtml = '';
 
     if (circuit.id === 'direct_52') {
-      rightSectionTitle = 'COMANDO DIRETO (BOTÃO NA VÁLVULA 1V1)';
-      commandHtml = `
-        <rect x="490" y="76" width="310" height="250" rx="8" fill="${t.card}" stroke="${t.chartGrid}" stroke-width="1.4"/>
-        <text x="645" y="124" font-size="12" font-weight="700" text-anchor="middle" fill="${t.ink}">Acionamento Direto Muscular (B1)</text>
-        <text x="645" y="150" font-size="11" text-anchor="middle" fill="${t.muted}">Neste circuito não há válvula piloto intermediária.</text>
-        <text x="645" y="172" font-size="11" text-anchor="middle" fill="${t.muted}">Toque em B1 à esquerda ou na tecla [1] para avançar.</text>
-        <g transform="translate(595, 206)">
-          ${this._drawValve32Button(0, 0, 'B1 (Teste)', 'b1', this.engine.inputs.b1, supplyOn, t)}
-        </g>`;
+      lowerPyramidHtml = `
+        <path d="M ${frlX + 126} ${manifoldY} L ${vx + 69} ${manifoldY}" ${this._lineStyle(supplyOn, t)}/>
+        <rect x="${cx - 140}" y="${lvl2Y - 12}" width="280" height="28" rx="5" fill="${t.card}" stroke="${t.chartGrid}" stroke-width="1.2"/>
+        <text x="${cx}" y="${lvl2Y + 6}" font-size="10" font-family="JetBrains Mono, monospace" text-anchor="middle" fill="${t.muted}">Comando Direto (sem elemento lógico no Nível 2)</text>
+        <rect x="${cx - 170}" y="${lvl1Y}" width="340" height="32" rx="5" fill="${t.card}" stroke="${t.chartGrid}" stroke-width="1.2"/>
+        <text x="${cx}" y="${lvl1Y + 20}" font-size="10" font-family="JetBrains Mono, monospace" text-anchor="middle" fill="${t.muted}">Entrada de sinal integrada ao botão B1 na válvula 1V1</text>`;
     } else if (circuit.id === 'indirect_bistable' || circuit.id === 'auto_cycle') {
-      const b1On = this.engine.inputs.b1 || (circuit.id === 'auto_cycle' && cA.valveState === 1);
-      const b2On = this.engine.inputs.b2 || (circuit.id === 'auto_cycle' && cA.valveState === 0);
-      commandHtml = `
-        <rect x="486" y="42" width="330" height="332" rx="8" fill="${t.card}" stroke="${t.chartGrid}" stroke-width="1.4"/>
-        <!-- Alimentação do bloco de comando -->
-        <path d="M ${vx + 69} 342 L 732 342" ${this._lineStyle(supplyOn, t)}/>
-        <line x1="562" y1="342" x2="562" y2="302" ${this._lineStyle(supplyOn, t)}/>
-        <line x1="732" y1="342" x2="732" y2="302" ${this._lineStyle(supplyOn, t)}/>
+      const isAuto = circuit.id === 'auto_cycle';
+      const b1On = isAuto ? (cA.s1 || this.engine.inputs.b1) : this.engine.inputs.b1;
+      const b2On = isAuto ? (cA.s2 || this.engine.inputs.b2) : this.engine.inputs.b2;
+      const vLeftX = 240;     // porta 2 = 282, porta 1 = 282
+      const vRightX = 590;    // porta 2 = 632, porta 1 = 632
+      const pManifold = `M ${vLeftX + 42} ${manifoldY} L ${vRightX + 42} ${manifoldY}`;
+      const pSupL = `M ${vLeftX + 42} ${manifoldY} L ${vLeftX + 42} ${lvl1Y + 30}`;
+      const pSupR = `M ${vRightX + 42} ${manifoldY} L ${vRightX + 42} ${lvl1Y + 30}`;
+      const pPilot14 = `M ${vLeftX + 42} ${lvl1Y} L ${vLeftX + 42} ${vy + 20} L ${vx - 24} ${vy + 20}`;
+      const pPilot12 = `M ${vRightX + 42} ${lvl1Y} L ${vRightX + 42} ${vy + 20} L ${vx + 116} ${vy + 20}`;
 
-        <!-- Linha piloto 14 (B1 -> 1V1 porta 14) -->
-        <path d="M 562 260 L 562 204 L 460 204 L 460 364 L 146 364 L 146 ${vy + 21} L ${vx - 24} ${vy + 21}" ${this._lineStyle(supplyOn && b1On, t, true)}/>
-        <text x="515" y="198" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="${supplyOn && b1On ? t.airOn : t.muted}">Piloto 14 (A+)</text>
+      lowerPyramidHtml = `
+        <!-- Barramento de alimentação Nível 0 -> Nível 1 e Nível 3 -->
+        <path d="${pManifold}" ${this._lineStyle(supplyOn, t)}/>
+        ${this._flowOverlay(pManifold, supplyOn, t)}
+        <path d="${pSupL}" ${this._lineStyle(supplyOn, t)}/>
+        <path d="${pSupR}" ${this._lineStyle(supplyOn, t)}/>
+        <circle cx="${vx + 69}" cy="${manifoldY}" r="3.5" fill="${supplyOn ? t.airOn : t.airOff}"/>
+        <circle cx="${frlX + 126}" cy="${manifoldY}" r="3.5" fill="${supplyOn ? t.airOn : t.airOff}"/>
 
-        <!-- Linha piloto 12 (B2 -> 1V1 porta 12) -->
-        <path d="M 732 260 L 732 224 L 430 224 L 430 ${vy + 21} L ${vx + 116} ${vy + 21}" ${this._lineStyle(supplyOn && b2On, t, true)}/>
-        <text x="635" y="218" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="${supplyOn && b2On ? t.airOn : t.muted}">Piloto 12 (A-)</text>
+        <!-- Sinais de pilotagem Nível 1 -> Nível 2 -> Nível 3 (sem cruzamentos) -->
+        <path d="${pPilot14}" ${this._lineStyle(supplyOn && b1On, t, true)}/>
+        <path d="${pPilot12}" ${this._lineStyle(supplyOn && b2On, t, true)}/>
 
-        <!-- Válvulas 3/2 NF FluidSIM B1 e B2 -->
-        ${this._drawValve32Button(520, 260, circuit.id === 'auto_cycle' ? '1S1 / B1' : 'B1', 'b1', b1On, supplyOn, t)}
-        ${this._drawValve32Button(690, 260, circuit.id === 'auto_cycle' ? '1S2 / B2' : 'B2', 'b2', b2On, supplyOn, t)}
-
-        <!-- Indicação didática no topo do comando -->
-        <text x="651" y="88" font-size="11" font-weight="700" text-anchor="middle" fill="${t.ink}">
-          ${circuit.id === 'auto_cycle' ? 'Realimentação Automática por Fins de Curso' : 'Comando Indireto por Memória 5/2'}
+        <!-- Etiqueta Nível 2 -->
+        <rect x="${cx - 118}" y="${lvl2Y - 12}" width="236" height="24" rx="4" fill="${t.card}" stroke="${t.chartGrid}" stroke-width="1"/>
+        <text x="${cx}" y="${lvl2Y + 4}" font-size="9.5" font-family="JetBrains Mono, monospace" text-anchor="middle" fill="${t.muted}">
+          ${isAuto ? 'Realimentação 1S1 (14) / 1S2 (12)' : 'Linhas Piloto Diretas 14 (A+) / 12 (A-)'}
         </text>
-        <text x="651" y="110" font-size="10" font-family="JetBrains Mono, monospace" text-anchor="middle" fill="${t.muted}">
-          1S1 (${cA.s1 ? 'ATIVO' : 'OFF'}) → Piloto 14 | 1S2 (${cA.s2 ? 'ATIVO' : 'OFF'}) → Piloto 12
-        </text>`;
+        <text x="${vLeftX + 48}" y="${lvl2Y + 4}" font-size="9" font-family="JetBrains Mono, monospace" font-weight="700" fill="${supplyOn && b1On ? t.airOn : t.muted}">Sinal 14</text>
+        <text x="${vRightX + 36}" y="${lvl2Y + 4}" font-size="9" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="end" fill="${supplyOn && b2On ? t.airOn : t.muted}">Sinal 12</text>
+
+        <!-- Nível 1: Válvulas 3/2 NF -->
+        ${this._drawValve32(vLeftX, lvl1Y, isAuto ? '1S1' : '1S3 (B1)', isAuto ? 'Avanço A+' : 'Botão Av.', 'b1', b1On, supplyOn, isAuto, t)}
+        ${this._drawValve32(vRightX, lvl1Y, isAuto ? '1S2' : '1S4 (B2)', isAuto ? 'Retorno A-' : 'Botão Ret.', 'b2', b2On, supplyOn, isAuto, t)}`;
     } else if (circuit.id === 'two_hand_safety') {
       const b1On = this.engine.inputs.b1 || this.engine.inputs.bimanualHold;
       const b2On = this.engine.inputs.b2 || this.engine.inputs.bimanualHold;
       const andOut = supplyOn && b1On && b2On;
-      commandHtml = `
-        <rect x="486" y="42" width="330" height="332" rx="8" fill="${t.card}" stroke="${t.chartGrid}" stroke-width="1.4"/>
-        <!-- Alimentação B1 e B2 -->
-        <path d="M ${vx + 69} 342 L 732 342" ${this._lineStyle(supplyOn, t)}/>
-        <line x1="562" y1="342" x2="562" y2="302" ${this._lineStyle(supplyOn, t)}/>
-        <line x1="732" y1="342" x2="732" y2="302" ${this._lineStyle(supplyOn, t)}/>
+      const vLeftX = 240;
+      const vRightX = 590;
+      const andX = 368; // Centralizada entre pX (282) e alimentação 1V1 (460) — livre de cruzamentos!
+      const pManifold = `M ${vLeftX + 42} ${manifoldY} L ${vRightX + 42} ${manifoldY}`;
+      const pSupL = `M ${vLeftX + 42} ${manifoldY} L ${vLeftX + 42} ${lvl1Y + 30}`;
+      const pSupR = `M ${vRightX + 42} ${manifoldY} L ${vRightX + 42} ${lvl1Y + 30}`;
+      const pX = `M ${vLeftX + 42} ${lvl1Y} L ${vLeftX + 42} ${lvl2Y} L ${andX - 30} ${lvl2Y}`;
+      const pY = `M ${vRightX + 42} ${lvl1Y} L ${vRightX + 42} ${lvl2Y} L ${andX + 30} ${lvl2Y}`;
+      const pAndOut = `M ${andX} ${lvl2Y - 13} L ${andX} ${vy + 20} L ${vx - 24} ${vy + 20}`;
 
-        <!-- Sinais X e Y para a Válvula E (AND) -->
-        <path d="M 562 260 L 562 172 L 619 172" ${this._lineStyle(supplyOn && b1On, t, true)}/>
-        <path d="M 732 260 L 732 172 L 675 172" ${this._lineStyle(supplyOn && b2On, t, true)}/>
-        <!-- Saída da Válvula E para Piloto 14 da 1V1 -->
-        <path d="M 647 158 L 647 132 L 456 132 L 456 364 L 146 364 L 146 ${vy + 21} L ${vx - 24} ${vy + 21}" ${this._lineStyle(andOut, t, true)}/>
-        <text x="556" y="124" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="${andOut ? t.airOn : t.muted}">Sinal 14 (B1 ∩ B2)</text>
+      lowerPyramidHtml = `
+        <path d="${pManifold}" ${this._lineStyle(supplyOn, t)}/>
+        ${this._flowOverlay(pManifold, supplyOn, t)}
+        <path d="${pSupL}" ${this._lineStyle(supplyOn, t)}/>
+        <path d="${pSupR}" ${this._lineStyle(supplyOn, t)}/>
+        <circle cx="${vx + 69}" cy="${manifoldY}" r="3.5" fill="${supplyOn ? t.airOn : t.airOff}"/>
+        <circle cx="${frlX + 126}" cy="${manifoldY}" r="3.5" fill="${supplyOn ? t.airOn : t.airOff}"/>
 
-        ${this._drawAndValve(647, 172, andOut, t)}
-        ${this._drawValve32Button(520, 260, 'B1', 'b1', b1On, supplyOn, t)}
-        ${this._drawValve32Button(690, 260, 'B2', 'b2', b2On, supplyOn, t)}`;
+        <!-- Sinais Nível 1 -> Nível 2 (Válvula E) -> Nível 3 (Piloto 14) -->
+        <path d="${pX}" ${this._lineStyle(supplyOn && b1On, t, true)}/>
+        <path d="${pY}" ${this._lineStyle(supplyOn && b2On, t, true)}/>
+        <path d="${pAndOut}" ${this._lineStyle(andOut, t, true)}/>
+
+        <!-- Nível 2: Válvula de Simultaneidade "E" (1V4) -->
+        ${this._drawAndValve(andX, lvl2Y, '1V4', andOut, t)}
+
+        <!-- Nível 1: Botoeiras Bimanuais 3/2 NF -->
+        ${this._drawValve32(vLeftX, lvl1Y, '1S3 (B1)', 'Mão Esq.', 'b1', b1On, supplyOn, false, t)}
+        ${this._drawValve32(vRightX, lvl1Y, '1S4 (B2)', 'Mão Dir.', 'b2', b2On, supplyOn, false, t)}`;
     }
 
     return `
-      <svg viewBox="0 0 840 396" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama Pneumático Padrão FluidSIM (Potência à Esquerda, Comando à Direita)">
+      <svg viewBox="0 0 820 520" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama Pneumático em Pirâmide ISO 1219-2">
         <defs>
           <marker id="arrow-sm" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
             <path d="M 0 1 L 10 5 L 0 9 z" fill="context-stroke"/>
@@ -556,33 +634,44 @@ export class SchematicRenderer {
           </marker>
         </defs>
 
-        <!-- Divisória didática: Pneumática à Esquerda | Comando à Direita -->
-        <text x="20" y="22" font-size="11" font-weight="700" fill="${t.muted}">CIRCUITO PNEUMÁTICO (POTÊNCIA)</text>
-        <line x1="472" y1="12" x2="472" y2="384" stroke="${t.chartGrid}" stroke-width="1.5" stroke-dasharray="5 5"/>
-        <text x="488" y="22" font-size="11" font-weight="700" fill="${t.airOn}">${rightSectionTitle}</text>
+        <!-- Guia de Pirâmide + Faixas dos 6 Níveis (ISO 1219-2) -->
+        ${this._drawPyramidOutline(cx, 24, 512, 205, 330, t)}
+        ${this._drawPyramidBands(levels, 6, 812, t)}
 
-        <!-- Tubulação de potência -->
-        <path d="${path4}" ${this._lineStyle(line4On, t)}/>
-        ${this._flowOverlay(path4, line4On, t)}
-        <path d="${path2}" ${this._lineStyle(line2On, t)}/>
-        ${this._flowOverlay(path2, line2On, t)}
-        <path d="${pathSupply}" ${this._lineStyle(supplyOn, t)}/>
-        ${this._flowOverlay(pathSupply, supplyOn, t)}
+        <!-- Tubulação de potência (Nível 0 -> Nível 3 -> Nível 4 -> Nível 5) -->
+        <path d="${pFrlOut}" ${this._lineStyle(supplyOn, t)}/>
+        ${this._flowOverlay(pFrlOut, supplyOn, t)}
+        <path d="${pMain1V1}" ${this._lineStyle(supplyOn, t)}/>
+        ${this._flowOverlay(pMain1V1, supplyOn, t)}
+        <path d="${p4}" ${this._lineStyle(line4On, t)}/>
+        ${this._flowOverlay(p4, line4On, t)}
+        <path d="${p2}" ${this._lineStyle(line2On, t)}/>
+        ${this._flowOverlay(p2, line2On, t)}
 
-        ${this._drawThrottleValve(cylX + 16, 152, this.engine.flowRet, 'V2', 'v2', t)}
-        ${this._drawThrottleValve(cylX + 174, 152, this.engine.flowAdv, 'V1', 'v1', t)}
-        ${this._drawCylinder(cylX, 64, cA, '1A', '1S1', '1S2', t)}
+        <!-- Nível 5: Atuador -->
+        ${this._drawCylinder(cylX, cylY, cA, '1A', '1S1', '1S2', t)}
+
+        <!-- Nível 4: Reguladoras de Fluxo Unidirecionais -->
+        ${this._drawThrottleValve(port4X, lvl4Y, this.engine.flowRet, '1V2', 'V2 Ret.', 'v2', 'left', t)}
+        ${this._drawThrottleValve(port2X, lvl4Y, this.engine.flowAdv, '1V3', 'V1 Av.', 'v1', 'right', t)}
+
+        <!-- Nível 3: Válvula Direcional 5/2 -->
         ${this._drawValve52(vx, vy, cA, leftAct, rightAct, '1V1 (5/2) ✎', 'v52a', t)}
-        ${this._drawFRL(20, 323, t)}
 
-        <!-- Bloco de Comando à Direita -->
-        ${commandHtml}
+        <!-- Níveis 2 e 1: Processamento e Entrada de Sinais -->
+        ${lowerPyramidHtml}
+
+        <!-- Nível 0: Alimentação (Base da Pirâmide) -->
+        ${this._drawFRL(frlX, frlY, t)}
       </svg>
     `;
   }
 
-  // Circuito 4: Eletropneumática 24 VDC (FluidSIM Potência à Esquerda + Comando IEC 60617 à Direita)
-  _buildElectropneumaticSvg(t) {
+  /* ==========================================================================
+     CIRCUITO 4 — PIRÂMIDE PNEUMÁTICA À ESQUERDA + COMANDO 24 VDC À DIREITA
+     ========================================================================== */
+
+  _buildElectropneumaticPyramidSvg(t) {
     const cA = this.engine.cylA;
     const supplyOn = !this.engine.estop && this.engine.supplyPressure > 0.1;
     const line4On = supplyOn && cA.valveState === 1;
@@ -599,32 +688,49 @@ export class SchematicRenderer {
     const rung2On = pwr24 && k1;
     const rung3On = pwr24 && y2;
 
-    const cylX = 115;
-    const vx = 185;
-    const vy = 240;
+    // Pirâmide Pneumática (x: 0..565)
+    const cx = 340;
+    const cylX = 215;
+    const cylY = 62;
+    const port4X = cylX + 16;   // 231
+    const port2X = cylX + 164;  // 379
+    const lvl4Y = 166;
+    const vx = 271;             // porta 1 = vx+69 = 340
+    const vy = 266;
+    const frlX = 215;
+    const frlY = 408;
+
+    const levels = [
+      { num: 'NÍVEL 5', title: 'Atuador (1A)', yTop: 22 },
+      { num: 'NÍVEL 4', title: 'Reg. Fluxo (1V2/1V3)', yTop: 128 },
+      { num: 'NÍVEL 3', title: 'Eletroválvula 5/2', yTop: 224 },
+      { num: 'NÍVEL 0', title: 'Alimentação (0Z1)', yTop: 374 },
+    ];
+
     const leftAct = `
-      <rect x="${vx - 34}" y="${vy + 9}" width="34" height="24" fill="${y1 ? t.solenoidBg : t.card}" stroke="${y1 ? t.solenoidOn : t.ink}" stroke-width="1.8"/>
-      <line x1="${vx - 26}" y1="${vy + 33}" x2="${vx - 10}" y2="${vy + 9}" stroke="${y1 ? t.solenoidOn : t.ink}" stroke-width="1.4"/>
-      <text x="${vx - 17}" y="${vy + 5}" font-size="10" font-weight="700" text-anchor="middle" fill="${y1 ? t.solenoidOn : t.ink}">Y1</text>`;
+      <rect x="${vx - 34}" y="${vy + 8}" width="34" height="24" fill="${y1 ? t.solenoidBg : t.card}" stroke="${y1 ? t.solenoidOn : t.ink}" stroke-width="1.8"/>
+      <line x1="${vx - 26}" y1="${vy + 32}" x2="${vx - 10}" y2="${vy + 8}" stroke="${y1 ? t.solenoidOn : t.ink}" stroke-width="1.4"/>
+      <text x="${vx - 17}" y="${vy + 4}" font-size="10" font-weight="700" text-anchor="middle" fill="${y1 ? t.solenoidOn : t.ink}">Y1</text>`;
     const rightAct = `
-      <rect x="${vx + 92}" y="${vy + 9}" width="34" height="24" fill="${y2 ? t.solenoidBg : t.card}" stroke="${y2 ? t.solenoidOn : t.ink}" stroke-width="1.8"/>
-      <line x1="${vx + 100}" y1="${vy + 33}" x2="${vx + 116}" y2="${vy + 9}" stroke="${y2 ? t.solenoidOn : t.ink}" stroke-width="1.4"/>
-      <text x="${vx + 109}" y="${vy + 5}" font-size="10" font-weight="700" text-anchor="middle" fill="${y2 ? t.solenoidOn : t.ink}">Y2</text>`;
+      <rect x="${vx + 92}" y="${vy + 8}" width="34" height="24" fill="${y2 ? t.solenoidBg : t.card}" stroke="${y2 ? t.solenoidOn : t.ink}" stroke-width="1.8"/>
+      <line x1="${vx + 100}" y1="${vy + 32}" x2="${vx + 116}" y2="${vy + 8}" stroke="${y2 ? t.solenoidOn : t.ink}" stroke-width="1.4"/>
+      <text x="${vx + 109}" y="${vy + 4}" font-size="10" font-weight="700" text-anchor="middle" fill="${y2 ? t.solenoidOn : t.ink}">Y2</text>`;
 
-    const path4 = `M ${vx + 57} ${vy} L ${vx + 57} 182 L ${cylX + 16} 182 L ${cylX + 16} 118`;
-    const path2 = `M ${vx + 81} ${vy} L ${vx + 81} 182 L ${cylX + 174} 182 L ${cylX + 174} 118`;
-    const pathSupply = `M 128 346 L ${vx + 69} 346 L ${vx + 69} ${vy + 42}`;
+    const p4 = `M ${vx + 57} ${vy} L ${vx + 57} 206 L ${port4X} 206 L ${port4X} ${cylY + 50}`;
+    const p2 = `M ${vx + 81} ${vy} L ${vx + 81} 206 L ${port2X} 206 L ${port2X} ${cylY + 50}`;
+    const pSup = `M ${frlX + 108} ${frlY + 19} L ${vx + 69} ${frlY + 19} L ${vx + 69} ${vy + 40}`;
 
-    const cx0 = 478;
-    const busTop = 74;
-    const busBot = 362;
-    const col1 = 542;
-    const colSelo = 618;
-    const col2 = 716;
-    const col3 = 808;
+    // Circuito de Comando 24 VDC à Direita (x: 590..980)
+    const cx0 = 594;
+    const busTop = 78;
+    const busBot = 442;
+    const col1 = 656;
+    const colSelo = 730;
+    const col2 = 828;
+    const col3 = 918;
 
     return `
-      <svg viewBox="0 0 880 404" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama Eletropneumático Padrão FluidSIM">
+      <svg viewBox="0 0 990 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pirâmide Pneumática e Circuito de Comando Elétrico 24 VDC">
         <defs>
           <marker id="arrow-sm" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
             <path d="M 0 1 L 10 5 L 0 9 z" fill="context-stroke"/>
@@ -634,76 +740,81 @@ export class SchematicRenderer {
           </marker>
         </defs>
 
-        <text x="20" y="22" font-size="11" font-weight="700" fill="${t.muted}">CIRCUITO PNEUMÁTICO (POTÊNCIA — FLUIDSIM)</text>
-        <line x1="464" y1="12" x2="464" y2="390" stroke="${t.chartGrid}" stroke-width="1.5" stroke-dasharray="5 5"/>
-        <text x="${cx0}" y="22" font-size="11" font-weight="700" fill="${t.solenoidOn}">CIRCUITO DE COMANDO 24 VDC (IEC 60617)</text>
+        <text x="12" y="15" font-size="11" font-weight="700" fill="${t.muted}">PIRÂMIDE PNEUMÁTICA (POTÊNCIA — ISO 1219-2)</text>
+        <line x1="576" y1="10" x2="576" y2="468" stroke="${t.chartGrid}" stroke-width="1.5" stroke-dasharray="5 5"/>
+        <text x="${cx0}" y="15" font-size="11" font-weight="700" fill="${t.solenoidOn}">CIRCUITO DE COMANDO 24 VDC (IEC 60617 — FLUIDSIM)</text>
 
-        <!-- Potência Pneumática à Esquerda -->
-        <path d="${path4}" ${this._lineStyle(line4On, t)}/>
-        ${this._flowOverlay(path4, line4On, t)}
-        <path d="${path2}" ${this._lineStyle(line2On, t)}/>
-        ${this._flowOverlay(path2, line2On, t)}
-        <path d="${pathSupply}" ${this._lineStyle(supplyOn, t)}/>
-        ${this._flowOverlay(pathSupply, supplyOn, t)}
+        <!-- Pirâmide Esquerda -->
+        ${this._drawPyramidOutline(345, 28, 464, 196, 218, t)}
+        ${this._drawPyramidBands(levels, 6, 566, t)}
 
-        ${this._drawThrottleValve(cylX + 16, 152, this.engine.flowRet, 'V2', 'v2', t)}
-        ${this._drawThrottleValve(cylX + 174, 152, this.engine.flowAdv, 'V1', 'v1', t)}
-        ${this._drawCylinder(cylX, 64, cA, '1A', '1S1', '1S2', t)}
+        <path d="${pSup}" ${this._lineStyle(supplyOn, t)}/>
+        ${this._flowOverlay(pSup, supplyOn, t)}
+        <path d="${p4}" ${this._lineStyle(line4On, t)}/>
+        ${this._flowOverlay(p4, line4On, t)}
+        <path d="${p2}" ${this._lineStyle(line2On, t)}/>
+        ${this._flowOverlay(p2, line2On, t)}
+
+        ${this._drawCylinder(cylX, cylY, cA, '1A', '1S1', '1S2', t)}
+        ${this._drawThrottleValve(port4X, lvl4Y, this.engine.flowRet, '1V2', 'V2', 'v2', 'left', t)}
+        ${this._drawThrottleValve(port2X, lvl4Y, this.engine.flowAdv, '1V3', 'V1', 'v1', 'right', t)}
         ${this._drawValve52(vx, vy, cA, leftAct, rightAct, '1V1 (5/2) ✎', 'v52a', t)}
-        ${this._drawFRL(20, 327, t)}
+        ${this._drawFRL(frlX, frlY, t)}
 
         <!-- Comando Elétrico 24 VDC à Direita -->
-        <rect x="${cx0 - 4}" y="34" width="394" height="352" rx="8" fill="${t.card}" stroke="${t.chartGrid}" stroke-width="1.4"/>
+        <rect x="${cx0 - 4}" y="28" width="390" height="436" rx="8" fill="${t.card}" stroke="${t.chartGrid}" stroke-width="1.4"/>
 
-        <!-- Numeração de colunas estilo FluidSIM -->
         <text x="${col1}" y="48" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle" fill="${t.muted}">1</text>
         <text x="${colSelo}" y="48" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle" fill="${t.muted}">2</text>
         <text x="${col2}" y="48" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle" fill="${t.muted}">3</text>
         <text x="${col3}" y="48" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle" fill="${t.muted}">4</text>
 
-        <line x1="${cx0 + 10}" y1="${busTop}" x2="854" y2="${busTop}" stroke="${pwr24 ? '#ef4444' : t.muted}" stroke-width="2.5"/>
+        <line x1="${cx0 + 10}" y1="${busTop}" x2="964" y2="${busTop}" stroke="${pwr24 ? '#ef4444' : t.muted}" stroke-width="2.5"/>
         <text x="${cx0 + 10}" y="${busTop - 6}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="${pwr24 ? '#ef4444' : t.muted}">+24V</text>
-        <line x1="${cx0 + 10}" y1="${busBot}" x2="854" y2="${busBot}" stroke="${t.airOn}" stroke-width="2.3"/>
+        <line x1="${cx0 + 10}" y1="${busBot}" x2="964" y2="${busBot}" stroke="${t.airOn}" stroke-width="2.3"/>
         <text x="${cx0 + 10}" y="${busBot + 14}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="${t.airOn}">0V</text>
 
-        <!-- Colunas 1 & 2: B0 (E-STOP) -> B2 (Desliga) -> 1S2 (NF) -> B1 // K1 (Selo) -> Bobina K1 -->
-        <line x1="${col1}" y1="${busTop}" x2="${col1}" y2="86" ${this._wireStyle(pwr24, t)}/>
-        ${this._drawContactFluidSim(col1, 86, 'B0', ['1', '2'], b0Closed, true, 'estop', pwr24, t, 'estop')}
-        <line x1="${col1}" y1="110" x2="${col1}" y2="132" ${this._wireStyle(pwr24, t)}/>
-        ${this._drawContactFluidSim(col1, 132, 'B2', ['1', '2'], b2Closed, true, 'button', afterB2, t, 'b2')}
-        <line x1="${col1}" y1="156" x2="${col1}" y2="178" ${this._wireStyle(afterB2, t)}/>
-        ${this._drawContactFluidSim(col1, 178, '1S2', ['1', '2'], s2ClosedNF, true, 'limit', afterS2, t)}
+        <!-- Colunas 1 & 2: Entradas (B0, B2, 1S2, B1) + Selo K1 -> Bobina K1 -->
+        <line x1="${col1}" y1="${busTop}" x2="${col1}" y2="96" ${this._wireStyle(pwr24, t)}/>
+        ${this._drawContactFluidSim(col1, 96, 'B0', ['1', '2'], b0Closed, true, 'estop', pwr24, t, 'estop')}
+        <line x1="${col1}" y1="120" x2="${col1}" y2="148" ${this._wireStyle(pwr24, t)}/>
+        ${this._drawContactFluidSim(col1, 148, 'B2', ['1', '2'], b2Closed, true, 'button', afterB2, t, 'b2')}
+        <line x1="${col1}" y1="172" x2="${col1}" y2="200" ${this._wireStyle(afterB2, t)}/>
+        ${this._drawContactFluidSim(col1, 200, '1S2', ['1', '2'], s2ClosedNF, true, 'limit', afterS2, t)}
 
-        <line x1="${col1}" y1="202" x2="${col1}" y2="222" ${this._wireStyle(afterS2, t)}/>
-        <path d="M ${col1} 212 L ${colSelo} 212 L ${colSelo} 222" ${this._wireStyle(afterS2, t)}/>
-        ${this._drawContactFluidSim(col1, 222, 'B1', ['3', '4'], b1Closed, false, 'button', afterS2 && b1Closed, t, 'b1')}
-        ${this._drawContactFluidSim(colSelo, 222, 'K1', ['13', '14'], k1, false, 'relay', afterS2 && k1, t)}
-        <path d="M ${colSelo} 246 L ${colSelo} 264 L ${col1} 264" ${this._wireStyle(rung1On, t)}/>
-        <line x1="${col1}" y1="246" x2="${col1}" y2="296" ${this._wireStyle(rung1On, t)}/>
-        ${this._drawCoilFluidSim(col1, 296, 'K1', k1, false, t)}
-        <line x1="${col1}" y1="320" x2="${col1}" y2="${busBot}" ${this._wireStyle(k1, t)}/>
+        <line x1="${col1}" y1="224" x2="${col1}" y2="254" ${this._wireStyle(afterS2, t)}/>
+        <path d="M ${col1} 240 L ${colSelo} 240 L ${colSelo} 254" ${this._wireStyle(afterS2, t)}/>
+        ${this._drawContactFluidSim(col1, 254, 'B1', ['3', '4'], b1Closed, false, 'button', afterS2 && b1Closed, t, 'b1')}
+        ${this._drawContactFluidSim(colSelo, 254, 'K1', ['13', '14'], k1, false, 'relay', afterS2 && k1, t)}
+        <path d="M ${colSelo} 278 L ${colSelo} 298 L ${col1} 298" ${this._wireStyle(rung1On, t)}/>
+        <line x1="${col1}" y1="278" x2="${col1}" y2="366" ${this._wireStyle(rung1On, t)}/>
+        ${this._drawCoilFluidSim(col1, 366, 'K1', k1, false, t)}
+        <line x1="${col1}" y1="390" x2="${col1}" y2="${busBot}" ${this._wireStyle(k1, t)}/>
 
         <!-- Coluna 3: K1 (23-24 NA) -> Solenoide Y1 -->
-        <line x1="${col2}" y1="${busTop}" x2="${col2}" y2="164" ${this._wireStyle(pwr24, t)}/>
-        ${this._drawContactFluidSim(col2, 164, 'K1', ['23', '24'], k1, false, 'relay', rung2On, t)}
-        <line x1="${col2}" y1="188" x2="${col2}" y2="296" ${this._wireStyle(rung2On, t)}/>
-        ${this._drawCoilFluidSim(col2, 296, 'Y1', y1, true, t)}
-        <line x1="${col2}" y1="320" x2="${col2}" y2="${busBot}" ${this._wireStyle(y1, t)}/>
+        <line x1="${col2}" y1="${busTop}" x2="${col2}" y2="200" ${this._wireStyle(pwr24, t)}/>
+        ${this._drawContactFluidSim(col2, 200, 'K1', ['23', '24'], k1, false, 'relay', rung2On, t)}
+        <line x1="${col2}" y1="224" x2="${col2}" y2="366" ${this._wireStyle(rung2On, t)}/>
+        ${this._drawCoilFluidSim(col2, 366, 'Y1', y1, true, t)}
+        <line x1="${col2}" y1="390" x2="${col2}" y2="${busBot}" ${this._wireStyle(y1, t)}/>
 
         <!-- Coluna 4: K1 (31-32 NF) -> 1S2 -> Solenoide Y2 -->
-        <line x1="${col3}" y1="${busTop}" x2="${col3}" y2="164" ${this._wireStyle(pwr24, t)}/>
-        ${this._drawContactFluidSim(col3, 164, 'K1', ['31', '32'], !k1, true, 'relay', pwr24 && !k1, t)}
-        <line x1="${col3}" y1="188" x2="${col3}" y2="222" ${this._wireStyle(pwr24 && !k1, t)}/>
-        ${this._drawContactFluidSim(col3, 222, '1S2', ['3', '4'], cA.s2 || y2, false, 'limit', rung3On, t)}
-        <line x1="${col3}" y1="246" x2="${col3}" y2="296" ${this._wireStyle(rung3On, t)}/>
-        ${this._drawCoilFluidSim(col3, 296, 'Y2', y2, true, t)}
-        <line x1="${col3}" y1="320" x2="${col3}" y2="${busBot}" ${this._wireStyle(y2, t)}/>
+        <line x1="${col3}" y1="${busTop}" x2="${col3}" y2="200" ${this._wireStyle(pwr24, t)}/>
+        ${this._drawContactFluidSim(col3, 200, 'K1', ['31', '32'], !k1, true, 'relay', pwr24 && !k1, t)}
+        <line x1="${col3}" y1="224" x2="${col3}" y2="254" ${this._wireStyle(pwr24 && !k1, t)}/>
+        ${this._drawContactFluidSim(col3, 254, '1S2', ['3', '4'], cA.s2 || y2, false, 'limit', rung3On, t)}
+        <line x1="${col3}" y1="278" x2="${col3}" y2="366" ${this._wireStyle(rung3On, t)}/>
+        ${this._drawCoilFluidSim(col3, 366, 'Y2', y2, true, t)}
+        <line x1="${col3}" y1="390" x2="${col3}" y2="${busBot}" ${this._wireStyle(y2, t)}/>
       </svg>
     `;
   }
 
-  // Circuito 6: Sequência A+ B+ B- A- (FluidSIM Potência à Esquerda + Comando 24 VDC à Direita)
-  _buildDualSvg(t) {
+  /* ==========================================================================
+     CIRCUITO 6 — PIRÂMIDE DUPLA (1A & 2A) À ESQUERDA + COMANDO 24 VDC À DIREITA
+     ========================================================================== */
+
+  _buildDualPyramidSvg(t) {
     const cA = this.engine.cylA;
     const cB = this.engine.cylB;
     const supplyOn = !this.engine.estop && this.engine.supplyPressure > 0.1;
@@ -711,42 +822,65 @@ export class SchematicRenderer {
     const pwr24 = !this.engine.estop;
 
     const makeSolenoid = (x, y, label, on) => `
-      <rect x="${x}" y="${y + 9}" width="28" height="24" fill="${on ? t.solenoidBg : t.card}" stroke="${on ? t.solenoidOn : t.ink}" stroke-width="1.6"/>
-      <line x1="${x + 5}" y1="${y + 33}" x2="${x + 23}" y2="${y + 9}" stroke="${on ? t.solenoidOn : t.ink}" stroke-width="1.2"/>
-      <text x="${x + 14}" y="${y + 5}" font-size="9.5" font-weight="700" text-anchor="middle" fill="${on ? t.solenoidOn : t.ink}">${label}</text>
+      <rect x="${x}" y="${y + 8}" width="28" height="24" fill="${on ? t.solenoidBg : t.card}" stroke="${on ? t.solenoidOn : t.ink}" stroke-width="1.6"/>
+      <line x1="${x + 5}" y1="${y + 32}" x2="${x + 23}" y2="${y + 8}" stroke="${on ? t.solenoidOn : t.ink}" stroke-width="1.2"/>
+      <text x="${x + 14}" y="${y + 4}" font-size="9.5" font-weight="700" text-anchor="middle" fill="${on ? t.solenoidOn : t.ink}">${label}</text>
     `;
 
-    const pA4 = `M 183 246 L 183 182 L 136 182 L 136 118`;
-    const pA2 = `M 207 246 L 207 182 L 294 182 L 294 118`;
-    const pB4 = `M 533 246 L 533 182 L 486 182 L 486 118`;
-    const pB2 = `M 557 246 L 557 182 L 644 182 L 644 118`;
-    const pSup = `M 128 356 L 545 356 L 545 288`;
-    const pSupA = `M 195 356 L 195 288`;
+    // Níveis da Pirâmide Dupla (x: 0..845)
+    const levels = [
+      { num: 'NÍVEL 5', title: 'Atuadores (1A / 2A)', yTop: 22 },
+      { num: 'NÍVEL 4', title: 'Reg. Fluxo (1V2/1V3)', yTop: 128 },
+      { num: 'NÍVEL 3', title: 'Controle 5/2 (1V1/2V1)', yTop: 224 },
+      { num: 'NÍVEL 0', title: 'Alimentação (0Z1)', yTop: 368 },
+    ];
 
-    const cx0 = 834;
-    const busTop = 74;
-    const busBot = 362;
+    const cylAX = 165;
+    const cylBX = 505;
+    const cylY = 62;
+    const lvl4Y = 168;
+    const vAX = 186;  // porta 1 = 255
+    const vBX = 526;  // porta 1 = 595
+    const vy = 266;
+    const manifoldY = 348;
+    const frlX = 290;
+    const frlY = 406;
+
+    const pA4 = `M ${vAX + 57} ${vy} L ${vAX + 57} 206 L ${cylAX + 16} 206 L ${cylAX + 16} ${cylY + 50}`;
+    const pA2 = `M ${vAX + 81} ${vy} L ${vAX + 81} 206 L ${cylAX + 164} 206 L ${cylAX + 164} ${cylY + 50}`;
+    const pB4 = `M ${vBX + 57} ${vy} L ${vBX + 57} 206 L ${cylBX + 16} 206 L ${cylBX + 16} ${cylY + 50}`;
+    const pB2 = `M ${vBX + 81} ${vy} L ${vBX + 81} 206 L ${cylBX + 164} 206 L ${cylBX + 164} ${cylY + 50}`;
+
+    const pFrl = `M ${frlX + 108} ${frlY + 19} L ${frlX + 126} ${frlY + 19} L ${frlX + 126} ${manifoldY}`;
+    const pMan = `M ${vAX + 69} ${manifoldY} L ${vBX + 69} ${manifoldY}`;
+    const pSupA = `M ${vAX + 69} ${manifoldY} L ${vAX + 69} ${vy + 40}`;
+    const pSupB = `M ${vBX + 69} ${manifoldY} L ${vBX + 69} ${vy + 40}`;
+
+    // Circuito de Comando 24 VDC à Direita (x: 868..1240)
+    const cx0 = 876;
+    const busTop = 78;
+    const busBot = 442;
     const cols = [
-      { x: 882, num: '1 (A+)', contact: 'B1', act: 'button', closed: y1 || cA.s1, coil: 'Y1', on: y1, action: 'b1' },
-      { x: 968, num: '2 (B+)', contact: '1S2', act: 'limit', closed: cA.s2, coil: 'Y3', on: y3, action: '' },
-      { x: 1054, num: '3 (B-)', contact: '2S2', act: 'limit', closed: cB.s2, coil: 'Y4', on: y4, action: '' },
-      { x: 1140, num: '4 (A-)', contact: '2S1', act: 'limit', closed: cB.s1 && y2, coil: 'Y2', on: y2, action: '' },
+      { x: 924, num: '1 (A+)', contact: 'B1', act: 'button', closed: y1 || cA.s1, coil: 'Y1', on: y1, action: 'b1' },
+      { x: 1008, num: '2 (B+)', contact: '1S2', act: 'limit', closed: cA.s2, coil: 'Y3', on: y3, action: '' },
+      { x: 1092, num: '3 (B-)', contact: '2S2', act: 'limit', closed: cB.s2, coil: 'Y4', on: y4, action: '' },
+      { x: 1176, num: '4 (A-)', contact: '2S1', act: 'limit', closed: cB.s1 && y2, coil: 'Y2', on: y2, action: '' },
     ];
 
     const rungsHtml = cols
       .map(
         (r) => `
       <text x="${r.x}" y="48" font-size="9" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle" fill="${r.on ? t.solenoidOn : t.muted}">${r.num}</text>
-      <line x1="${r.x}" y1="${busTop}" x2="${r.x}" y2="148" ${this._wireStyle(pwr24, t)}/>
-      ${this._drawContactFluidSim(r.x, 148, r.contact, ['3', '4'], r.closed, false, r.act, r.on, t, r.action)}
-      <line x1="${r.x}" y1="172" x2="${r.x}" y2="296" ${this._wireStyle(r.on, t)}/>
-      ${this._drawCoilFluidSim(r.x, 296, r.coil, r.on, true, t)}
-      <line x1="${r.x}" y1="320" x2="${r.x}" y2="${busBot}" ${this._wireStyle(r.on, t)}/>`
+      <line x1="${r.x}" y1="${busTop}" x2="${r.x}" y2="184" ${this._wireStyle(pwr24, t)}/>
+      ${this._drawContactFluidSim(r.x, 184, r.contact, ['3', '4'], r.closed, false, r.act, r.on, t, r.action)}
+      <line x1="${r.x}" y1="208" x2="${r.x}" y2="366" ${this._wireStyle(r.on, t)}/>
+      ${this._drawCoilFluidSim(r.x, 366, r.coil, r.on, true, t)}
+      <line x1="${r.x}" y1="390" x2="${r.x}" y2="${busBot}" ${this._wireStyle(r.on, t)}/>`
       )
       .join('');
 
     return `
-      <svg viewBox="0 0 1206 408" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Diagrama Sequência A+ B+ B- A- Padrão FluidSIM">
+      <svg viewBox="0 0 1244 480" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Pirâmide Pneumática Dupla (A+ B+ B- A-) e Circuito de Comando 24 VDC">
         <defs>
           <marker id="arrow-sm" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse">
             <path d="M 0 1 L 10 5 L 0 9 z" fill="context-stroke"/>
@@ -756,43 +890,50 @@ export class SchematicRenderer {
           </marker>
         </defs>
 
-        <text x="20" y="22" font-size="11" font-weight="700" fill="${t.muted}">CIRCUITO PNEUMÁTICO (1A &amp; 2A — FLUIDSIM)</text>
-        <line x1="814" y1="12" x2="814" y2="394" stroke="${t.chartGrid}" stroke-width="1.5" stroke-dasharray="5 5"/>
-        <text x="${cx0}" y="22" font-size="11" font-weight="700" fill="${t.solenoidOn}">CIRCUITO DE COMANDO 24 VDC (A+ B+ B- A-)</text>
+        <text x="12" y="15" font-size="11" font-weight="700" fill="${t.muted}">PIRÂMIDE PNEUMÁTICA (1A &amp; 2A — ISO 1219-2 / FLUIDSIM)</text>
+        <line x1="854" y1="10" x2="854" y2="468" stroke="${t.chartGrid}" stroke-width="1.5" stroke-dasharray="5 5"/>
+        <text x="${cx0}" y="15" font-size="11" font-weight="700" fill="${t.solenoidOn}">CIRCUITO DE COMANDO 24 VDC (A+ B+ B- A-)</text>
+
+        ${this._drawPyramidBands(levels, 6, 844, t)}
+
+        <path d="${pFrl}" ${this._lineStyle(supplyOn, t)}/>
+        <path d="${pMan}" ${this._lineStyle(supplyOn, t)}/>
+        ${this._flowOverlay(pMan, supplyOn, t)}
+        <path d="${pSupA}" ${this._lineStyle(supplyOn, t)}/>
+        <path d="${pSupB}" ${this._lineStyle(supplyOn, t)}/>
+        <circle cx="${frlX + 126}" cy="${manifoldY}" r="3.5" fill="${supplyOn ? t.airOn : t.airOff}"/>
 
         <path d="${pA4}" ${this._lineStyle(supplyOn && cA.valveState === 1, t)}/>
         ${this._flowOverlay(pA4, supplyOn && cA.valveState === 1, t)}
         <path d="${pA2}" ${this._lineStyle(supplyOn && cA.valveState === 0, t)}/>
         ${this._flowOverlay(pA2, supplyOn && cA.valveState === 0, t)}
-
         <path d="${pB4}" ${this._lineStyle(supplyOn && cB.valveState === 1, t)}/>
         ${this._flowOverlay(pB4, supplyOn && cB.valveState === 1, t)}
         <path d="${pB2}" ${this._lineStyle(supplyOn && cB.valveState === 0, t)}/>
         ${this._flowOverlay(pB2, supplyOn && cB.valveState === 0, t)}
 
-        <path d="${pSup}" ${this._lineStyle(supplyOn, t)}/>
-        ${this._flowOverlay(pSup, supplyOn, t)}
-        <path d="${pSupA}" ${this._lineStyle(supplyOn, t)}/>
+        <!-- Nível 5: Atuadores 1A e 2A -->
+        ${this._drawCylinder(cylAX, cylY, cA, '1A', '1S1', '1S2', t)}
+        ${this._drawCylinder(cylBX, cylY, cB, '2A', '2S1', '2S2', t)}
 
-        ${this._drawThrottleValve(136, 152, this.engine.flowRet, 'V2', 'v2', t)}
-        ${this._drawThrottleValve(294, 152, this.engine.flowAdv, 'V1', 'v1', t)}
+        <!-- Nível 4: Reguladoras 1V2 / 1V3 -->
+        ${this._drawThrottleValve(cylAX + 16, lvl4Y, this.engine.flowRet, '1V2', 'V2', 'v2', 'left', t)}
+        ${this._drawThrottleValve(cylAX + 164, lvl4Y, this.engine.flowAdv, '1V3', 'V1', 'v1', 'right', t)}
 
-        ${this._drawCylinder(120, 64, cA, '1A', '1S1', '1S2', t)}
-        ${this._drawCylinder(470, 64, cB, '2A', '2S1', '2S2', t)}
+        <!-- Nível 3: Eletroválvulas 5/2 -->
+        ${this._drawValve52(vAX, vy, cA, makeSolenoid(vAX - 28, vy, 'Y1', y1), makeSolenoid(vAX + 92, vy, 'Y2', y2), '1V1 (5/2) ✎', 'v52a', t)}
+        ${this._drawValve52(vBX, vy, cB, makeSolenoid(vBX - 28, vy, 'Y3', y3), makeSolenoid(vBX + 92, vy, 'Y4', y4), '2V1 (5/2) ✎', 'v52b', t)}
 
-        ${this._drawValve52(126, 246, cA, makeSolenoid(98, 246, 'Y1', y1), makeSolenoid(218, 246, 'Y2', y2), '1V1 (5/2) ✎', 'v52a', t)}
-        ${this._drawValve52(476, 246, cB, makeSolenoid(448, 246, 'Y3', y3), makeSolenoid(568, 246, 'Y4', y4), '2V1 (5/2) ✎', 'v52b', t)}
-
-        ${this._drawFRL(20, 337, t)}
-
-        <rect x="275" y="330" width="230" height="30" rx="6" fill="${t.valveActive}" stroke="${t.airOn}" stroke-width="1.4"/>
-        <text x="390" y="349" font-size="11" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle" fill="${t.ink}">${this.engine.seqLabel}</text>
+        <!-- Nível 0: Base de Alimentação + Status Sequência -->
+        ${this._drawFRL(frlX, frlY, t)}
+        <rect x="560" y="408" width="256" height="30" rx="6" fill="${t.valveActive}" stroke="${t.airOn}" stroke-width="1.4"/>
+        <text x="688" y="427" font-size="10.5" font-family="JetBrains Mono, monospace" font-weight="700" text-anchor="middle" fill="${t.ink}">${this.engine.seqLabel}</text>
 
         <!-- Painel Comando Elétrico 24 VDC -->
-        <rect x="${cx0 - 8}" y="34" width="368" height="352" rx="8" fill="${t.card}" stroke="${t.chartGrid}" stroke-width="1.4"/>
-        <line x1="${cx0 + 6}" y1="${busTop}" x2="1180" y2="${busTop}" stroke="${pwr24 ? '#ef4444' : t.muted}" stroke-width="2.5"/>
+        <rect x="${cx0 - 8}" y="28" width="366" height="436" rx="8" fill="${t.card}" stroke="${t.chartGrid}" stroke-width="1.4"/>
+        <line x1="${cx0 + 6}" y1="${busTop}" x2="1216" y2="${busTop}" stroke="${pwr24 ? '#ef4444' : t.muted}" stroke-width="2.5"/>
         <text x="${cx0 + 6}" y="${busTop - 6}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="${pwr24 ? '#ef4444' : t.muted}">+24V</text>
-        <line x1="${cx0 + 6}" y1="${busBot}" x2="1180" y2="${busBot}" stroke="${t.airOn}" stroke-width="2.3"/>
+        <line x1="${cx0 + 6}" y1="${busBot}" x2="1216" y2="${busBot}" stroke="${t.airOn}" stroke-width="2.3"/>
         <text x="${cx0 + 6}" y="${busBot + 14}" font-size="9.5" font-family="JetBrains Mono, monospace" font-weight="700" fill="${t.airOn}">0V</text>
 
         ${rungsHtml}
