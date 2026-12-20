@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Simulador Pneumático ISO 1219 + CAD 3D STEP — Festo DSBC-32-100</title>
+  <meta
+    name="description"
+    content="Simulador pneumático e eletropneumático interativo padrão ISO 1219-1 com visualização 3D em corte, vista explodida e biblioteca CAD .step (Festo DSBC-32-100-PPVA-N3)."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230086cb'/%3E%3Crect x='5' y='10' width='14' height='12' rx='2' fill='none' stroke='%23fff' stroke-width='2.4'/%3E%3Cline x1='11' y1='10' x2='11' y2='22' stroke='%23fff' stroke-width='2.4'/%3E%3Cline x1='11' y1='16' x2='27' y2='16' stroke='%23fff' stroke-width='2.4'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <!-- Barra Superior -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="2" y="7" width="13" height="10" rx="1.5" />
+          <line x1="7" y1="7" x2="7" y2="17" />
+          <line x1="7" y1="12" x2="22" y2="12" />
+          <line x1="20" y1="9" x2="20" y2="15" />
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>Simulador Pneumático ISO 1219 + CAD 3D STEP</h1>
+        <span class="brand-sub">Cilindro Festo DSBC-32-100-PPVA-N3 (ISO 15552) • Biblioteca .STEP</span>
+      </div>
+    </div>
+
+    <div class="topbar-controls">
+      <div class="preset-group">
+        <label for="preset-select">Circuito:</label>
+        <select id="preset-select" class="select-control" aria-label="Selecionar circuito pneumático"></select>
+      </div>
+      <button id="btn-pause" class="btn" type="button" title="Pausar ou retomar simulação">Pausar</button>
+      <button id="btn-reset" class="btn" type="button" title="Reiniciar posições e contadores">Reiniciar</button>
+      <button id="btn-fullscreen" class="btn" type="button" title="Tela cheia">Tela cheia</button>
+      <button id="btn-estop" class="btn btn-estop" type="button" title="Corte de emergência de ar e comando (Tecla E)">E-STOP</button>
+    </div>
+  </header>
+
+  <!-- Área Principal -->
+  <main class="workspace">
+    <!-- Coluna Esquerda: Controles, FRL e Telemetria -->
+    <aside class="control-rail" aria-label="Painel de comando e parâmetros pneumáticos">
+      <!-- Botoeira de Comando -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Botoeira de Operação</h2>
+          <span id="badge-cycles" class="mono-val">0 ciclos</span>
+        </div>
+        <div class="panel-body">
+          <div class="operator-grid">
+            <button id="btn-b1" class="op-btn" type="button">
+              <span>B1 — Avançar</span>
+              <span class="op-kbd">Tecla 1</span>
+            </button>
+            <button id="btn-b2" class="op-btn" type="button">
+              <span>B2 — Recuar</span>
+              <span class="op-kbd">Tecla 2</span>
+            </button>
+            <button id="btn-bimanual" class="op-btn op-btn-wide" type="button" hidden>
+              <span>Acionar B1 + B2 Simultâneo (Bimanual)</span>
+              <span class="op-kbd">Segurar</span>
+            </button>
+            <button id="btn-cycle" class="op-btn op-btn-wide op-btn-cycle" type="button">
+              <span id="cycle-btn-label">Iniciar Ciclo Contínuo</span>
+              <span class="op-kbd">Espaço</span>
+            </button>
+          </div>
+          <p id="circuit-description" class="circuit-hint"></p>
+        </div>
+      </section>
+
+      <!-- Unidade FRL e Reguladoras -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">FRL &amp; Regulagem</h2>
+          <span class="mono-val">ISO 15552</span>
+        </div>
+        <div class="panel-body">
+          <div class="slider-stack">
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="slider-pressure">Pressão FRL (Manômetro)</label>
+                <span id="val-pressure" class="mono-val">6.0 bar</span>
+              </div>
+              <input id="slider-pressure" type="range" min="0" max="10" step="0.2" value="6.0" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="slider-load">Carga Axial Externa</label>
+                <span id="val-load" class="mono-val">60 N</span>
+              </div>
+              <input id="slider-load" type="range" min="0" max="500" step="10" value="60" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="slider-flow-adv">Reguladora V1 (Avanço)</label>
+                <span id="val-flow-adv" class="mono-val">70%</span>
+              </div>
+              <input id="slider-flow-adv" type="range" min="10" max="100" step="5" value="70" />
+            </div>
+
+            <div class="slider-row">
+              <div class="slider-meta">
+                <label for="slider-flow-ret">Reguladora V2 (Retorno)</label>
+                <span id="val-flow-ret" class="mono-val">70%</span>
+              </div>
+              <input id="slider-flow-ret" type="range" min="10" max="100" step="5" value="70" />
+            </div>
+
+            <div class="toggle-row">
+              <label for="toggle-ppv">Amortecimento Pneumático PPV</label>
+              <input id="toggle-ppv" type="checkbox" checked />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Telemetria em Tempo Real -->
+      <section class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Telemetria — Cilindro 1A</h2>
+          <span id="badge-cushion" class="mono-val">Normal</span>
+        </div>
+        <div class="panel-body">
+          <div class="telemetry-grid">
+            <div class="metric">
+              <span class="metric-label">Curso (Posição)</span>
+              <span id="met-pos" class="metric-value">0.0 mm</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Velocidade</span>
+              <span id="met-vel" class="metric-value">0 mm/s</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Força Avanço / Ret.</span>
+              <span id="met-force" class="metric-value">434 / 373 N</span>
+            </div>
+            <div class="metric">
+              <span class="metric-label">Consumo de Ar</span>
+              <span id="met-flow" class="metric-value">0.0 NL/min</span>
+            </div>
+          </div>
+
+          <div class="sensor-strip" aria-label="Status dos sensores e solenoides">
+            <span id="chip-s1" class="sensor-chip on"><span class="sensor-dot"></span>1S1 (0 mm)</span>
+            <span id="chip-s2" class="sensor-chip"><span class="sensor-dot"></span>1S2 (100 mm)</span>
+            <span id="chip-y1" class="sensor-chip"><span class="sensor-dot"></span>Y1</span>
+            <span id="chip-y2" class="sensor-chip"><span class="sensor-dot"></span>Y2</span>
+          </div>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Coluna Direita: Abas de Visualização, Diagrama ISO, 3D e Biblioteca STEP -->
+    <div class="stage-column">
+      <!-- Barra de Abas -->
+      <div class="stage-tabs">
+        <div class="tab-list" role="tablist" aria-label="Modos de visualização">
+          <button id="tab-split" class="tab-btn active" type="button" role="tab" aria-selected="true">Dividido (ISO + 3D)</button>
+          <button id="tab-schematic" class="tab-btn" type="button" role="tab" aria-selected="false">Diagrama ISO 1219</button>
+          <button id="tab-3d" class="tab-btn" type="button" role="tab" aria-selected="false">Cilindro 3D CAD</button>
+          <button id="tab-step" class="tab-btn" type="button" role="tab" aria-selected="false">Biblioteca &amp; Inspetor .STEP</button>
+        </div>
+        <div class="stage-status">
+          <span id="seq-status-text">Memória 12 → A-</span>
+          <span id="sys-status-pill" class="status-pill">PRESSURIZADO</span>
+        </div>
+      </div>
+
+      <!-- Grade Principal (Esquema ISO + Visualizador 3D) -->
+      <div id="main-view-grid" class="view-grid">
+        <!-- Cartão: Diagrama Pneumático ISO 1219-1 -->
+        <section id="card-schematic" class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Diagrama Pneumático Interativo (ISO 1219-1)</h2>
+            <span class="mono-val">Clique em B1 / B2 / 1V1</span>
+          </div>
+          <div id="schematic-container" class="schematic-stage"></div>
+          <div class="schematic-legend">
+            <div class="legend-items">
+              <span class="legend-item">
+                <span class="legend-swatch" style="background: #0284c7;"></span> Ar comprimido
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch" style="background: #94a3b8;"></span> Exaustão / 0 bar
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch" style="background: #16a34a;"></span> Sensor magnético ativo
+              </span>
+              <span class="legend-item">
+                <span class="legend-swatch" style="background: #ea580c;"></span> Solenoide 24 VDC
+              </span>
+            </div>
+            <span class="mono-val">Ø32 × 100 mm • G1/8</span>
+          </div>
+        </section>
+
+        <!-- Cartão: Visualizador 3D Interativo -->
+        <section id="card-3d" class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Modelo 3D — Festo DSBC-32-100-PPVA-N3</h2>
+            <button id="btn-3d-mode" class="btn btn-sm" type="button" hidden>Voltar ao Cilindro Animado</button>
+          </div>
+          <div class="viewer3d-stage">
+            <div class="viewer3d-hud-top">
+              <span id="hud-3d-model" class="viewer3d-badge">CAD 3D • 11 peças reais (.STEP)</span>
+              <span id="hud-3d-chambers" class="viewer3d-badge">PA: 0.0 bar | PB: 6.0 bar</span>
+            </div>
+            <canvas id="canvas-3d" aria-label="Visualização 3D interativa do cilindro Festo DSBC-32-100-PPVA-N3"></canvas>
+          </div>
+          <div class="viewer3d-controls">
+            <div class="viewer3d-btn-row">
+              <button id="btn-cutaway" class="btn btn-sm btn-toggle active" type="button">Vista em Corte</button>
+              <button id="btn-autorotate" class="btn btn-sm btn-toggle" type="button">Girar 360°</button>
+              <button id="btn-reset-cam" class="btn btn-sm" type="button">Reset Câmera</button>
+            </div>
+            <div class="explode-control">
+              <label for="slider-explode">Explodida:</label>
+              <input id="slider-explode" type="range" min="0" max="100" step="1" value="0" />
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- Diagrama Trajeto-Passo em Tempo Real -->
+      <section id="card-chart" class="panel">
+        <div class="panel-header">
+          <h2 class="panel-title">Diagrama Trajeto-Passo &amp; Pressão em Tempo Real</h2>
+          <button id="btn-clear-chart" class="btn btn-sm" type="button">Limpar Gráfico</button>
+        </div>
+        <div class="chart-body">
+          <canvas id="chart-canvas" aria-label="Gráfico Trajeto-Passo do deslocamento do cilindro"></canvas>
+        </div>
+      </section>
+
+      <!-- Aba: Biblioteca & Inspetor de Arquivos .STEP -->
+      <section id="step-workspace" class="step-workspace" aria-label="Biblioteca de arquivos STEP e inspetor CAD">
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Biblioteca .STEP do Repositório</h2>
+            <a
+              class="btn btn-sm btn-primary"
+              href="../steps/atuadores/Festo_DSBC-32-100-PPVA-N3.step"
+              download="Festo_DSBC-32-100-PPVA-N3.step"
+            >
+              Baixar Festo .STEP
+            </a>
+          </div>
+          <div class="panel-body">
+            <div id="step-dropzone" class="dropzone" tabindex="0" role="button" aria-label="Selecionar ou arrastar arquivo STEP">
+              <strong>Arraste um novo arquivo .STEP / .STP aqui ou clique para abrir</strong>
+              <span>Leitura 100% local no navegador (ISO-10303-21) • Extrai peças, dimensões em mm e nuvem 3D</span>
+              <input id="step-file-input" type="file" accept=".step,.stp" hidden />
+            </div>
+
+            <div class="category-pills" id="step-category-pills"></div>
+
+            <div class="step-catalog-list" id="step-catalog-list"></div>
+          </div>
+        </div>
+
+        <div class="panel">
+          <div class="panel-header">
+            <h2 class="panel-title">Inspetor de Montagem CAD (.STEP)</h2>
+            <button id="btn-view-step-3d" class="btn btn-sm btn-primary" type="button">Ver no Palco 3D</button>
+          </div>
+          <div class="panel-body">
+            <div id="step-inspector-status" class="circuit-hint" style="margin-top: 0;">
+              Modelo padrão selecionado: <strong>Festo_DSBC-32-100-PPVA-N3.step</strong> (11 componentes).
+            </div>
+
+            <table class="specs-table" id="step-specs-table">
+              <tbody></tbody>
+            </table>
+
+            <h3 class="panel-title" style="margin-top: 14px;">Árvore de Peças (Clique para destacar no 3D)</h3>
+            <ul id="step-parts-list" class="parts-list"></ul>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

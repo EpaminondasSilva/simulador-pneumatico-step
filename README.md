@@ -1,6 +1,8 @@
 # Simulador Pneumático & Biblioteca CAD 3D (`.step`)
 
-Repositório dedicado ao **Simulador Pneumático** e à biblioteca organizada de modelos CAD 3D no formato **STEP (ISO-10303-21 / AP214)** para componentes industriais (Festo e automação pneumática).
+Repositório dedicado ao **Simulador Pneumático Interativo (ISO 1219-1 + 3D)** e à biblioteca organizada de modelos CAD 3D no formato **STEP (ISO-10303-21 / AP214)** para componentes industriais (Festo e automação pneumática).
+
+- **Abrir Simulador Online (GitHub Pages):** https://epaminondassilva.github.io/simulador-pneumatico-step/
 
 ## Estrutura do Repositório
 

@@ -1,0 +1,45 @@
+{
+  "version": "1.0",
+  "categories": [
+    { "id": "atuadores", "label": "Atuadores", "description": "Cilindros ISO, atuadores rotativos e garras" },
+    { "id": "valvulas", "label": "Válvulas", "description": "Válvulas 3/2, 5/2, 5/3, solenoides e controle de fluxo" },
+    { "id": "sensores", "label": "Sensores", "description": "Sensores magnéticos, fins de curso e pressostatos" },
+    { "id": "conexoes", "label": "Conexões", "description": "Conexões rápidas, engates e blocos distribuidores" },
+    { "id": "outros", "label": "Outros", "description": "Unidades FRL, bases e suportes de fixação" }
+  ],
+  "models": [
+    {
+      "id": "festo-dsbc-32-100-ppva-n3",
+      "name": "Festo DSBC-32-100-PPVA-N3",
+      "category": "atuadores",
+      "manufacturer": "Festo",
+      "standard": "ISO 15552",
+      "file": "../steps/atuadores/Festo_DSBC-32-100-PPVA-N3.step",
+      "fileName": "Festo_DSBC-32-100-PPVA-N3.step",
+      "sizeBytes": 1347837,
+      "specs": {
+        "boreMm": 32,
+        "rodMm": 12,
+        "strokeMm": 100,
+        "thread": "M10x1,25",
+        "port": "G1/8",
+        "cushioning": "PPV (Pneumático ajustável)",
+        "sensing": "A (Pistão magnético)",
+        "pressureRangeBar": "0,6 – 12 bar"
+      },
+      "parts": [
+        "Profile_Barrel_Anodized_Al",
+        "Rear_End_Cap_DieCast_Al",
+        "Front_Bearing_Cap_DieCast_Al",
+        "Rod_Wiper_Seal_PU",
+        "Piston_Rod_Stainless_MM12",
+        "Internal_Piston_Ø32",
+        "Rear_Cap_Flange_Screws_M6",
+        "Front_Cap_Flange_Screws_M6",
+        "PPV_Cushioning_Screws",
+        "Festo_Nameplate_Badge",
+        "Piston_Rod_Hex_Nut_M10x1_25"
+      ]
+    }
+  ]
+}
