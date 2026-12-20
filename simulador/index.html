@@ -20,6 +20,29 @@
 </head>
 <body>
   <div class="app-shell">
+  <!-- Cabeçalho Exclusivo do Modo Tela Cheia (Título + Circuito + Redimensionar) -->
+  <div id="fs-header" class="fs-header" aria-label="Controles de apresentação em tela cheia">
+    <div class="fs-title-block">
+      <span class="fs-sim-title">Simulador Pneumático ISO 1219 + CAD 3D STEP • Prof. EPAMINONDAS APARECIDO DA SILVA — ENG. ELÉTRICO</span>
+      <span id="fs-circuit-name" class="fs-circuit-name">2. Comando Indireto Biestável — Memória 5/2 (B1 Avança / B2 Recua)</span>
+    </div>
+    <div class="fs-controls">
+      <select id="fs-preset-select" class="select-control" aria-label="Trocar circuito em tela cheia"></select>
+      <div class="fs-zoom-box" title="Redimensionar o circuito para caber na tela">
+        <button id="fs-btn-fit" class="btn btn-sm btn-primary" type="button">Ajustar</button>
+        <button id="fs-zoom-out" class="btn btn-sm" type="button" aria-label="Reduzir circuito">−</button>
+        <input id="fs-zoom-slider" type="range" min="60" max="160" step="5" value="100" aria-label="Tamanho do circuito" />
+        <button id="fs-zoom-in" class="btn btn-sm" type="button" aria-label="Ampliar circuito">+</button>
+        <span id="fs-zoom-val" class="mono-val">100%</span>
+      </div>
+      <button id="fs-view-split" class="btn btn-sm btn-toggle active" type="button">Combinado</button>
+      <button id="fs-view-iso" class="btn btn-sm btn-toggle" type="button">1×1 ISO</button>
+      <button id="fs-view-3d" class="btn btn-sm btn-toggle" type="button">1×1 3D</button>
+      <button id="fs-btn-estop" class="btn btn-sm btn-estop" type="button">E-STOP</button>
+      <button id="fs-btn-exit" class="btn btn-sm" type="button">Sair Tela Cheia</button>
+    </div>
+  </div>
+
   <!-- Barra Superior -->
   <header class="topbar">
     <div class="brand">
@@ -42,13 +65,47 @@
         <label for="preset-select">Circuito:</label>
         <select id="preset-select" class="select-control" aria-label="Selecionar circuito pneumático"></select>
       </div>
-      <button id="btn-mode-16x9" class="btn btn-toggle" type="button" title="Ajustar tela em proporção 16:9 sem rolagem (Tecla W)">Tela 16:9</button>
       <button id="btn-pause" class="btn" type="button" title="Pausar ou retomar simulação">Pausar</button>
       <button id="btn-reset" class="btn" type="button" title="Reiniciar posições e contadores">Reiniciar</button>
-      <button id="btn-fullscreen" class="btn" type="button" title="Tela cheia">Tela cheia</button>
+      <button id="btn-fullscreen" class="btn btn-primary" type="button" title="Tela cheia focada no circuito com redimensionamento (Tecla F)">Tela cheia</button>
       <button id="btn-estop" class="btn btn-estop" type="button" title="Corte de emergência de ar e comando (Tecla E)">E-STOP</button>
     </div>
   </header>
+
+  <!-- Barra de Perfil de Apresentação (4 Modos + Zoom A-/A+ + 4 Temas + PDF) -->
+  <nav class="presentation-strip" aria-label="Layout de apresentação e paleta de cores">
+    <div class="pres-group">
+      <span class="pres-label">Layout:</span>
+      <button id="mode-auto" class="btn btn-sm btn-toggle active" type="button" data-layout-mode="auto">Auto</button>
+      <button id="btn-mode-16x9" class="btn btn-sm btn-toggle" type="button" data-layout-mode="16x9" title="Projetor 16:9 sem rolagem (Tecla W)">16:9</button>
+      <button id="mode-smartphone" class="btn btn-sm btn-toggle" type="button" data-layout-mode="smartphone">Celular</button>
+      <button id="mode-doc" class="btn btn-sm btn-toggle" type="button" data-layout-mode="doc">Doc A4</button>
+      <span class="pres-divider" aria-hidden="true"></span>
+      <button id="btn-font-minus" class="btn btn-sm" type="button" title="Diminuir texto">A-</button>
+      <button id="btn-font-reset" class="btn btn-sm" type="button" title="Zoom padrão">100%</button>
+      <button id="btn-font-plus" class="btn btn-sm" type="button" title="Aumentar texto">A+</button>
+      <button id="btn-print" class="btn btn-sm" type="button" title="Imprimir / Salvar PDF A4">PDF</button>
+    </div>
+
+    <div class="pres-group" role="group" aria-label="Paleta de cores e atalhos">
+      <span class="pres-label">Tema:</span>
+      <button id="theme-light" class="btn btn-sm btn-toggle theme-pill active" type="button" data-theme-choice="light">
+        <span class="theme-dot" style="background: #0086cb;"></span>Claro
+      </button>
+      <button id="theme-dark" class="btn btn-sm btn-toggle theme-pill" type="button" data-theme-choice="dark">
+        <span class="theme-dot" style="background: #141f30;"></span>Escuro
+      </button>
+      <button id="theme-dark-contrast" class="btn btn-sm btn-toggle theme-pill" type="button" data-theme-choice="dark-contrast">
+        <span class="theme-dot" style="background: #06b6d4;"></span>Escuro PRO
+      </button>
+      <button id="theme-rose" class="btn btn-sm btn-toggle theme-pill" type="button" data-theme-choice="rose">
+        <span class="theme-dot" style="background: #db2777;"></span>Rosa
+      </button>
+      <span class="pres-divider" aria-hidden="true"></span>
+      <span id="device-badge" class="device-badge" title="Reconhecimento automático do dispositivo">Computador</span>
+      <button id="btn-shortcuts" class="btn btn-sm" type="button" title="Atalhos de teclado para apresentação (Tecla ?)">Atalhos (?)</button>
+    </div>
+  </nav>
 
   <!-- Área Principal -->
   <main class="workspace">
@@ -190,25 +247,39 @@
         <section id="card-schematic" class="panel">
           <div class="panel-header">
             <h2 class="panel-title">Diagrama Pneumático Interativo (ISO 1219-1)</h2>
-            <span class="mono-val">Clique em B1 / B2 / 1V1</span>
+            <div class="pres-group">
+              <button id="btn-circuit-zoom-out" class="btn btn-sm" type="button" title="Reduzir circuito">−</button>
+              <button id="btn-circuit-fit" class="btn btn-sm" type="button" title="Ajustar circuito para caber na tela">Ajustar</button>
+              <button id="btn-circuit-zoom-in" class="btn btn-sm" type="button" title="Ampliar circuito">+</button>
+            </div>
           </div>
-          <div id="schematic-container" class="schematic-stage"></div>
+          <div id="schematic-stage" class="schematic-stage">
+            <div id="schematic-container" class="circuit-zoom-wrap"></div>
+            <!-- Slider flutuante ao tocar diretamente nas válvulas do circuito -->
+            <div id="valve-popover" class="valve-popover" hidden role="dialog" aria-label="Regulagem direta da válvula">
+              <div class="valve-popover-head">
+                <span id="vp-title" class="valve-popover-title">Válvula</span>
+                <button id="vp-close" class="valve-popover-close" type="button" aria-label="Fechar regulagem">✕</button>
+              </div>
+              <div id="vp-body"></div>
+            </div>
+          </div>
           <div class="schematic-legend">
             <div class="legend-items">
               <span class="legend-item">
-                <span class="legend-swatch" style="background: #0284c7;"></span> Ar comprimido
+                <span class="legend-swatch" style="background: var(--svg-air-on);"></span> Ar comprimido
               </span>
               <span class="legend-item">
-                <span class="legend-swatch" style="background: #94a3b8;"></span> Exaustão / 0 bar
+                <span class="legend-swatch" style="background: var(--svg-air-off);"></span> Exaustão / 0 bar
               </span>
               <span class="legend-item">
-                <span class="legend-swatch" style="background: #16a34a;"></span> Sensor magnético ativo
+                <span class="legend-swatch" style="background: var(--svg-sensor-on);"></span> Sensor ativo
               </span>
               <span class="legend-item">
-                <span class="legend-swatch" style="background: #ea580c;"></span> Solenoide 24 VDC
+                <span class="legend-swatch" style="background: var(--svg-solenoid-on);"></span> Solenoide 24V
               </span>
             </div>
-            <span class="mono-val">Ø32 × 100 mm • G1/8</span>
+            <span class="mono-val">Toque em FRL, V1, V2, 1V1 ou 1A para regular ✎</span>
           </div>
         </section>
 
@@ -392,6 +463,30 @@
       <span id="qd-force" class="mono-val">434 N</span>
     </div>
   </footer>
+
+  <!-- Modal de Atalhos de Teclado para Apresentação -->
+  <div id="shortcuts-modal" class="modal-backdrop" hidden role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2 id="shortcuts-title">Atalhos de Teclado — Apresentação no Computador</h2>
+        <button id="shortcuts-close" class="valve-popover-close" type="button" aria-label="Fechar atalhos">✕</button>
+      </div>
+      <div class="shortcuts-grid">
+        <div class="shortcut-row"><kbd>F</kbd><span>Entrar / sair da <strong>Tela Cheia</strong> (circuito + redimensionar)</span></div>
+        <div class="shortcut-row"><kbd>W</kbd><span>Alternar modo <strong>16:9</strong> sem rolagem</span></div>
+        <div class="shortcut-row"><kbd>M</kbd><span>Alternar modo <strong>Celular</strong></span></div>
+        <div class="shortcut-row"><kbd>C</kbd><span>Alternar <strong>Combinado → 1×1 ISO → 1×1 3D</strong></span></div>
+        <div class="shortcut-row"><kbd>T</kbd><span>Alternar <strong>Tema</strong> (Claro / Escuro / Escuro PRO / Rosa)</span></div>
+        <div class="shortcut-row"><kbd>←</kbd> <kbd>→</kbd><span>Trocar para o <strong>circuito anterior / próximo</strong></span></div>
+        <div class="shortcut-row"><kbd>↑</kbd> <kbd>↓</kbd><span>Aumentar / diminuir <strong>Pressão FRL (±0,5 bar)</strong></span></div>
+        <div class="shortcut-row"><kbd>+</kbd> <kbd>-</kbd> <kbd>0</kbd><span><strong>Redimensionar circuito</strong> (ampliar / reduzir / ajustar 100%)</span></div>
+        <div class="shortcut-row"><kbd>1</kbd> <kbd>2</kbd><span>Acionar botões <strong>B1 (Avançar)</strong> e <strong>B2 (Recuar)</strong></span></div>
+        <div class="shortcut-row"><kbd>Espaço</kbd><span>Iniciar / parar <strong>Ciclo Contínuo</strong></span></div>
+        <div class="shortcut-row"><kbd>P</kbd> <kbd>R</kbd><span><strong>Pausar</strong> / <strong>Reiniciar</strong> simulação</span></div>
+        <div class="shortcut-row"><kbd>E</kbd> <kbd>Esc</kbd><span><strong>E-STOP</strong> / Fechar popovers ou sair da Tela Cheia</span></div>
+      </div>
+    </div>
+  </div>
   </div>
 
   <script type="module" src="js/app.js"></script>

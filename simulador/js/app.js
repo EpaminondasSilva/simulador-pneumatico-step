@@ -1,5 +1,6 @@
 /**
  * Controlador Principal — Simulador Pneumático ISO 1219 + CAD 3D STEP
+ * Prof. EPAMINONDAS APARECIDO DA SILVA • ENG. ELÉTRICO
  */
 
 import { PneumaticEngine, CIRCUITS } from './physics.js';
@@ -34,19 +35,28 @@ class SimulatorApp {
     this.schematic = new SchematicRenderer(
       document.getElementById('schematic-container'),
       document.getElementById('chart-canvas'),
-      this.engine
+      this.engine,
+      (valveId, clientX, clientY) => this._openValvePopover(valveId, clientX, clientY)
     );
     this.viewer3d = new Viewer3D(document.getElementById('canvas-3d'), this.engine);
 
     this.catalog = DEFAULT_CATALOG;
     this.loadedStepData = null;
     this.activeTab = 'split';
+    this.layoutMode = 'auto';
+    this.theme = 'light';
+    this.textScale = 1;
+    this.circuitZoom = 100;
+    this.isFullscreenSim = false;
+    this.showChart = true;
 
     this._cacheDom();
     this._populatePresets();
     this._bindControls();
     this._bindKeyboard();
     this._bindStepLibrary();
+    this._restorePreferences();
+    this._detectDevice(true);
     this._loadCatalog();
     this._renderDefaultInspector();
     this._syncCircuitUI();
@@ -58,11 +68,49 @@ class SimulatorApp {
   _cacheDom() {
     this.dom = {
       presetSelect: document.getElementById('preset-select'),
-      btnMode16x9: document.getElementById('btn-mode-16x9'),
       btnPause: document.getElementById('btn-pause'),
       btnReset: document.getElementById('btn-reset'),
       btnFullscreen: document.getElementById('btn-fullscreen'),
       btnEstop: document.getElementById('btn-estop'),
+
+      // Perfil de Apresentação (4 Modos + Zoom A-/A+ + 4 Temas + PDF)
+      layoutButtons: document.querySelectorAll('[data-layout-mode]'),
+      themeButtons: document.querySelectorAll('[data-theme-choice]'),
+      btnMode16x9: document.getElementById('btn-mode-16x9'),
+      btnFontMinus: document.getElementById('btn-font-minus'),
+      btnFontReset: document.getElementById('btn-font-reset'),
+      btnFontPlus: document.getElementById('btn-font-plus'),
+      btnPrint: document.getElementById('btn-print'),
+      deviceBadge: document.getElementById('device-badge'),
+      btnShortcuts: document.getElementById('btn-shortcuts'),
+      shortcutsModal: document.getElementById('shortcuts-modal'),
+      shortcutsClose: document.getElementById('shortcuts-close'),
+
+      // Cabeçalho exclusivo da Tela Cheia
+      fsCircuitName: document.getElementById('fs-circuit-name'),
+      fsPresetSelect: document.getElementById('fs-preset-select'),
+      fsBtnFit: document.getElementById('fs-btn-fit'),
+      fsZoomOut: document.getElementById('fs-zoom-out'),
+      fsZoomSlider: document.getElementById('fs-zoom-slider'),
+      fsZoomIn: document.getElementById('fs-zoom-in'),
+      fsZoomVal: document.getElementById('fs-zoom-val'),
+      fsViewSplit: document.getElementById('fs-view-split'),
+      fsViewIso: document.getElementById('fs-view-iso'),
+      fsView3d: document.getElementById('fs-view-3d'),
+      fsBtnEstop: document.getElementById('fs-btn-estop'),
+      fsBtnExit: document.getElementById('fs-btn-exit'),
+
+      // Controles de redimensionamento no cartão do diagrama
+      btnCircuitZoomOut: document.getElementById('btn-circuit-zoom-out'),
+      btnCircuitFit: document.getElementById('btn-circuit-fit'),
+      btnCircuitZoomIn: document.getElementById('btn-circuit-zoom-in'),
+
+      // Popover flutuante ao tocar nas válvulas do SVG
+      schematicStage: document.getElementById('schematic-stage'),
+      valvePopover: document.getElementById('valve-popover'),
+      vpTitle: document.getElementById('vp-title'),
+      vpClose: document.getElementById('vp-close'),
+      vpBody: document.getElementById('vp-body'),
 
       btnB1: document.getElementById('btn-b1'),
       btnB2: document.getElementById('btn-b2'),
@@ -125,7 +173,7 @@ class SimulatorApp {
       stepPartsList: document.getElementById('step-parts-list'),
       btnViewStep3d: document.getElementById('btn-view-step-3d'),
 
-      // Barra de Acesso Rápido 16:9 e Sliders Flutuantes
+      // Barra de Acesso Rápido 16:9 / Tela Cheia
       quickDock: document.getElementById('quick-dock-16x9'),
       qdB1: document.getElementById('qd-b1'),
       qdB2: document.getElementById('qd-b2'),
@@ -154,27 +202,38 @@ class SimulatorApp {
       qdS2: document.getElementById('qd-s2'),
       qdForce: document.getElementById('qd-force'),
     };
-    this.showChart = true;
-    this.is16x9 = false;
   }
 
   _populatePresets() {
-    this.dom.presetSelect.innerHTML = CIRCUITS.map(
-      (c) => `<option value="${c.id}">${c.name}</option>`
-    ).join('');
+    const html = CIRCUITS.map((c) => `<option value="${c.id}">${c.name}</option>`).join('');
+    this.dom.presetSelect.innerHTML = html;
+    this.dom.fsPresetSelect.innerHTML = html;
     this.dom.presetSelect.value = this.engine.circuitId;
+    this.dom.fsPresetSelect.value = this.engine.circuitId;
+  }
+
+  _restorePreferences() {
+    try {
+      const savedTheme = localStorage.getItem('pneu_theme');
+      if (savedTheme && ['light', 'dark', 'dark-contrast', 'rose'].includes(savedTheme)) {
+        this._setTheme(savedTheme, false);
+      }
+    } catch {
+      // ignora se storage bloqueado
+    }
   }
 
   _syncCircuitUI() {
     const circuit = this.engine.getCircuit();
     this.dom.circuitDesc.textContent = circuit.description;
+    this.dom.presetSelect.value = circuit.id;
+    this.dom.fsPresetSelect.value = circuit.id;
+    this.dom.fsCircuitName.textContent = `Circuito: ${circuit.name}`;
 
-    // Botão bimanual aparece apenas no circuito 5
     const isBimanual = circuit.id === 'two_hand_safety';
     this.dom.btnBimanual.hidden = !isBimanual;
     this.dom.qdBimanual.hidden = !isBimanual;
 
-    // Texto contextual do botão de ciclo
     if (circuit.id === 'auto_cycle' || circuit.id === 'sequence_abba') {
       this.dom.btnCycle.hidden = false;
       this.dom.qdCycle.hidden = false;
@@ -189,7 +248,6 @@ class SimulatorApp {
       this.dom.qdCycle.hidden = true;
     }
 
-    // Rótulo contextual de B1 e B2
     if (circuit.id === 'sequence_abba') {
       this.dom.btnB1.firstElementChild.textContent = 'B1 — 1 Ciclo (A+B+B-A-)';
       this.dom.btnB2.firstElementChild.textContent = 'B2 — Resetar Sequência';
@@ -208,6 +266,300 @@ class SimulatorApp {
     }
   }
 
+  /* ---------- Reconhecimento Automático de Dispositivo ---------- */
+
+  _detectDevice(applyIfAuto = false) {
+    const ua = navigator.userAgent || '';
+    const isMobileUa = /Android|iPhone|iPod|Windows Phone|Mobile/i.test(ua);
+    const isTabletUa = /iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua));
+    const hasTouch = navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches;
+    const w = window.innerWidth;
+
+    let type = 'desktop';
+    let label = 'Computador';
+    if (isMobileUa || (w <= 640 && hasTouch) || w <= 560) {
+      type = 'mobile';
+      label = hasTouch ? 'Celular (Touch)' : 'Celular';
+    } else if (isTabletUa || (w <= 1024 && hasTouch)) {
+      type = 'tablet';
+      label = 'Tablet (Touch)';
+    }
+
+    this.detectedDevice = type;
+    document.body.dataset.device = type;
+    if (this.dom.deviceBadge) {
+      this.dom.deviceBadge.textContent = label;
+    }
+
+    if (applyIfAuto && this.layoutMode === 'auto') {
+      document.body.classList.toggle('mode-smartphone', type === 'mobile');
+    }
+  }
+
+  /* ---------- Layout de Apresentação, Temas, Zoom e Tela Cheia ---------- */
+
+  _setLayoutMode(mode) {
+    this.layoutMode = mode;
+    document.body.classList.remove('layout-16x9', 'mode-smartphone', 'mode-doc');
+    if (mode === '16x9') {
+      document.body.classList.add('layout-16x9');
+    } else if (mode === 'smartphone') {
+      document.body.classList.add('mode-smartphone');
+    } else if (mode === 'doc') {
+      document.body.classList.add('mode-doc');
+    } else if (mode === 'auto' && this.detectedDevice === 'mobile') {
+      document.body.classList.add('mode-smartphone');
+    }
+
+    this.dom.layoutButtons.forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-layout-mode') === mode);
+    });
+
+    if (mode !== '16x9' && !this.isFullscreenSim) {
+      this._closePopovers();
+    }
+  }
+
+  _setTheme(themeName, persist = true) {
+    this.theme = themeName;
+    if (themeName === 'light') {
+      document.body.removeAttribute('data-theme');
+    } else {
+      document.body.setAttribute('data-theme', themeName);
+    }
+    this.dom.themeButtons.forEach((btn) => {
+      btn.classList.toggle('active', btn.getAttribute('data-theme-choice') === themeName);
+    });
+    if (persist) {
+      try {
+        localStorage.setItem('pneu_theme', themeName);
+      } catch {
+        // ignora
+      }
+    }
+  }
+
+  _setTextScale(scale) {
+    this.textScale = Math.max(0.85, Math.min(1.25, Number(scale)));
+    document.documentElement.style.setProperty('--text-scale', String(this.textScale));
+    this.dom.btnFontReset.textContent = `${Math.round(this.textScale * 100)}%`;
+  }
+
+  _setCircuitZoom(pct) {
+    this.circuitZoom = Math.max(60, Math.min(160, parseInt(pct, 10) || 100));
+    document.documentElement.style.setProperty('--circuit-zoom', String(this.circuitZoom / 100));
+    this.dom.fsZoomSlider.value = String(this.circuitZoom);
+    this.dom.fsZoomVal.textContent = `${this.circuitZoom}%`;
+  }
+
+  _setFullscreenSim(active, requestNative = true) {
+    this.isFullscreenSim = Boolean(active);
+    document.body.classList.toggle('mode-fullscreen-sim', this.isFullscreenSim);
+
+    if (this.isFullscreenSim) {
+      this._fullscreenEnteredAt = performance.now();
+      if (this.activeTab === 'step') {
+        this._setTab('split');
+      }
+      this._setCircuitZoom(100);
+      if (requestNative && !document.fullscreenElement) {
+        this._enteredNativeFullscreen = false;
+        const req = document.documentElement.requestFullscreen?.();
+        if (req && typeof req.then === 'function') {
+          req.then(() => {
+            this._enteredNativeFullscreen = true;
+          }).catch(() => {
+            this._enteredNativeFullscreen = false;
+          });
+        }
+      }
+    } else {
+      this._closePopovers();
+      this._closeValvePopover();
+      this._enteredNativeFullscreen = false;
+      if (requestNative && document.fullscreenElement) {
+        document.exitFullscreen?.().catch(() => {});
+      }
+    }
+  }
+
+  /* ---------- Popover Flutuante ao Tocar Diretamente nas Válvulas ---------- */
+
+  _closeValvePopover() {
+    this.dom.valvePopover.hidden = true;
+  }
+
+  _openValvePopover(valveId, clientX, clientY) {
+    this._lastValveTouchTs = performance.now();
+    this._closePopovers();
+    const pop = this.dom.valvePopover;
+    const stageRect = this.dom.schematicStage.getBoundingClientRect();
+
+    let title = 'Regulagem da Válvula';
+    let bodyHtml = '';
+
+    if (valveId === 'frl') {
+      title = 'Unidade FRL — Pressão';
+      bodyHtml = `
+        <div class="qd-pop-header">
+          <span>Pressão de Linha</span>
+          <strong id="vp-val-frl" class="mono-val">${this.engine.supplyPressure.toFixed(1)} bar</strong>
+        </div>
+        <input id="vp-slider-frl" type="range" min="0" max="10" step="0.2" value="${this.engine.supplyPressure}" />
+        <div class="qd-presets">
+          <button type="button" class="btn btn-sm" data-vp-pressure="2">2 bar</button>
+          <button type="button" class="btn btn-sm" data-vp-pressure="4">4 bar</button>
+          <button type="button" class="btn btn-sm" data-vp-pressure="6">6 bar</button>
+          <button type="button" class="btn btn-sm" data-vp-pressure="8">8 bar</button>
+        </div>`;
+    } else if (valveId === 'v1') {
+      title = 'Reguladora V1 — Avanço';
+      bodyHtml = `
+        <div class="qd-pop-header">
+          <span>Abertura do Fluxo</span>
+          <strong id="vp-val-v1" class="mono-val">${this.engine.flowAdv}%</strong>
+        </div>
+        <input id="vp-slider-v1" type="range" min="10" max="100" step="5" value="${this.engine.flowAdv}" />
+        <div class="qd-presets">
+          <button type="button" class="btn btn-sm" data-vp-v1="25">25%</button>
+          <button type="button" class="btn btn-sm" data-vp-v1="50">50%</button>
+          <button type="button" class="btn btn-sm" data-vp-v1="75">75%</button>
+          <button type="button" class="btn btn-sm" data-vp-v1="100">100%</button>
+        </div>`;
+    } else if (valveId === 'v2') {
+      title = 'Reguladora V2 — Retorno';
+      bodyHtml = `
+        <div class="qd-pop-header">
+          <span>Abertura do Fluxo</span>
+          <strong id="vp-val-v2" class="mono-val">${this.engine.flowRet}%</strong>
+        </div>
+        <input id="vp-slider-v2" type="range" min="10" max="100" step="5" value="${this.engine.flowRet}" />
+        <div class="qd-presets">
+          <button type="button" class="btn btn-sm" data-vp-v2="25">25%</button>
+          <button type="button" class="btn btn-sm" data-vp-v2="50">50%</button>
+          <button type="button" class="btn btn-sm" data-vp-v2="75">75%</button>
+          <button type="button" class="btn btn-sm" data-vp-v2="100">100%</button>
+        </div>`;
+    } else if (valveId === 'v52a' || valveId === 'v52b') {
+      const targetCyl = valveId === 'v52b' ? this.engine.cylB : this.engine.cylA;
+      const vLabel = valveId === 'v52b' ? '2V1 (5/2 — Cilindro 2A)' : '1V1 (5/2 — Cilindro 1A)';
+      title = `Válvula ${vLabel}`;
+      bodyHtml = `
+        <div class="qd-presets" style="margin-top: 0; margin-bottom: 10px;">
+          <button type="button" class="btn btn-sm ${targetCyl.valveState === 1 ? 'btn-primary' : ''}" data-vp-spool="1">Avançar (1→4)</button>
+          <button type="button" class="btn btn-sm ${targetCyl.valveState === 0 ? 'btn-primary' : ''}" data-vp-spool="0">Recuar (1→2)</button>
+        </div>
+        <div class="qd-pop-header">
+          <span>Pressão FRL</span>
+          <strong id="vp-val-frl" class="mono-val">${this.engine.supplyPressure.toFixed(1)} bar</strong>
+        </div>
+        <input id="vp-slider-frl" type="range" min="0" max="10" step="0.2" value="${this.engine.supplyPressure}" />`;
+    } else if (valveId === 'cyl') {
+      title = 'Cilindro DSBC-32-100';
+      bodyHtml = `
+        <div class="qd-pop-header">
+          <span>Carga Axial Externa</span>
+          <strong id="vp-val-load" class="mono-val">${this.engine.loadN} N</strong>
+        </div>
+        <input id="vp-slider-load" type="range" min="0" max="500" step="10" value="${this.engine.loadN}" />
+        <label class="qd-check-row">
+          <input id="vp-toggle-ppv" type="checkbox" ${this.engine.ppvEnabled ? 'checked' : ''} />
+          <span>Amortecimento PPV ativo</span>
+        </label>`;
+    }
+
+    this.dom.vpTitle.textContent = title;
+    this.dom.vpBody.innerHTML = bodyHtml;
+    pop.hidden = false;
+
+    // Posiciona próximo ao ponto tocado, mantendo sempre dentro do estágio
+    const popW = pop.offsetWidth || 246;
+    const popH = pop.offsetHeight || 130;
+    let relX = clientX - stageRect.left + 12;
+    let relY = clientY - stageRect.top - popH / 2;
+    relX = Math.max(8, Math.min(stageRect.width - popW - 8, relX));
+    relY = Math.max(8, Math.min(stageRect.height - popH - 8, relY));
+    pop.style.left = `${relX}px`;
+    pop.style.top = `${relY}px`;
+
+    // Conecta os eventos do slider recém-aberto
+    const sFrl = pop.querySelector('#vp-slider-frl');
+    if (sFrl) {
+      sFrl.addEventListener('input', (e) => {
+        this._setPressure(e.target.value);
+        const lbl = pop.querySelector('#vp-val-frl');
+        if (lbl) lbl.textContent = `${this.engine.supplyPressure.toFixed(1)} bar`;
+      });
+    }
+    pop.querySelectorAll('[data-vp-pressure]').forEach((b) => {
+      b.addEventListener('click', () => {
+        this._setPressure(b.getAttribute('data-vp-pressure'));
+        if (sFrl) sFrl.value = String(this.engine.supplyPressure);
+        const lbl = pop.querySelector('#vp-val-frl');
+        if (lbl) lbl.textContent = `${this.engine.supplyPressure.toFixed(1)} bar`;
+      });
+    });
+
+    const sV1 = pop.querySelector('#vp-slider-v1');
+    if (sV1) {
+      sV1.addEventListener('input', (e) => {
+        this._setFlowAdv(e.target.value);
+        const lbl = pop.querySelector('#vp-val-v1');
+        if (lbl) lbl.textContent = `${this.engine.flowAdv}%`;
+      });
+    }
+    pop.querySelectorAll('[data-vp-v1]').forEach((b) => {
+      b.addEventListener('click', () => {
+        this._setFlowAdv(b.getAttribute('data-vp-v1'));
+        if (sV1) sV1.value = String(this.engine.flowAdv);
+        const lbl = pop.querySelector('#vp-val-v1');
+        if (lbl) lbl.textContent = `${this.engine.flowAdv}%`;
+      });
+    });
+
+    const sV2 = pop.querySelector('#vp-slider-v2');
+    if (sV2) {
+      sV2.addEventListener('input', (e) => {
+        this._setFlowRet(e.target.value);
+        const lbl = pop.querySelector('#vp-val-v2');
+        if (lbl) lbl.textContent = `${this.engine.flowRet}%`;
+      });
+    }
+    pop.querySelectorAll('[data-vp-v2]').forEach((b) => {
+      b.addEventListener('click', () => {
+        this._setFlowRet(b.getAttribute('data-vp-v2'));
+        if (sV2) sV2.value = String(this.engine.flowRet);
+        const lbl = pop.querySelector('#vp-val-v2');
+        if (lbl) lbl.textContent = `${this.engine.flowRet}%`;
+      });
+    });
+
+    pop.querySelectorAll('[data-vp-spool]').forEach((b) => {
+      b.addEventListener('click', () => {
+        if (this.engine.estop) return;
+        const val = parseInt(b.getAttribute('data-vp-spool'), 10);
+        const target = valveId === 'v52b' ? this.engine.cylB : this.engine.cylA;
+        target.valveState = val;
+        pop.querySelectorAll('[data-vp-spool]').forEach((btn) => {
+          btn.classList.toggle('btn-primary', parseInt(btn.getAttribute('data-vp-spool'), 10) === val);
+        });
+      });
+    });
+
+    const sLoad = pop.querySelector('#vp-slider-load');
+    if (sLoad) {
+      sLoad.addEventListener('input', (e) => {
+        this._setLoad(e.target.value);
+        const lbl = pop.querySelector('#vp-val-load');
+        if (lbl) lbl.textContent = `${this.engine.loadN} N`;
+      });
+    }
+    const tPpv = pop.querySelector('#vp-toggle-ppv');
+    if (tPpv) {
+      tPpv.addEventListener('change', (e) => this._setPpv(e.target.checked));
+    }
+  }
+
   _closePopovers() {
     this.dom.quickDock.querySelectorAll('.qd-popover').forEach((pop) => {
       pop.hidden = true;
@@ -218,15 +570,7 @@ class SimulatorApp {
     });
   }
 
-  _toggle16x9(forceState) {
-    this.is16x9 = typeof forceState === 'boolean' ? forceState : !this.is16x9;
-    document.body.classList.toggle('layout-16x9', this.is16x9);
-    this.dom.btnMode16x9.classList.toggle('active', this.is16x9);
-    this.dom.btnMode16x9.textContent = this.is16x9 ? 'Tela 16:9 ✓' : 'Tela 16:9';
-    if (!this.is16x9) {
-      this._closePopovers();
-    }
-  }
+  /* ---------- Setters Sincronizados de Parâmetros ---------- */
 
   _setPressure(val) {
     const p = Math.max(0, Math.min(10, Number(val)));
@@ -298,14 +642,68 @@ class SimulatorApp {
   }
 
   _bindControls() {
-    this.dom.presetSelect.addEventListener('change', (e) => {
-      this.engine.setCircuit(e.target.value);
+    const onCircuitChange = (id) => {
+      this.engine.setCircuit(id);
+      this._closeValvePopover();
       this._syncCircuitUI();
+    };
+    this.dom.presetSelect.addEventListener('change', (e) => onCircuitChange(e.target.value));
+    this.dom.fsPresetSelect.addEventListener('change', (e) => onCircuitChange(e.target.value));
+
+    // 4 Modos de Layout de Apresentação
+    this.dom.layoutButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this._setLayoutMode(btn.getAttribute('data-layout-mode'));
+      });
     });
 
-    this.dom.btnMode16x9.addEventListener('click', () => {
-      this._toggle16x9();
+    // 4 Temas / Paletas de Cores (Claro, Escuro, Escuro PRO, Rosa)
+    this.dom.themeButtons.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this._setTheme(btn.getAttribute('data-theme-choice'));
+      });
     });
+
+    // Zoom de Texto A- / 100% / A+ e PDF
+    this.dom.btnFontMinus.addEventListener('click', () => this._setTextScale(this.textScale - 0.05));
+    this.dom.btnFontReset.addEventListener('click', () => this._setTextScale(1));
+    this.dom.btnFontPlus.addEventListener('click', () => this._setTextScale(this.textScale + 0.05));
+    this.dom.btnPrint.addEventListener('click', () => window.print());
+
+    // Redimensionamento do circuito (tanto no cartão quanto na Tela Cheia)
+    this.dom.btnCircuitZoomOut.addEventListener('click', () => this._setCircuitZoom(this.circuitZoom - 10));
+    this.dom.btnCircuitFit.addEventListener('click', () => this._setCircuitZoom(100));
+    this.dom.btnCircuitZoomIn.addEventListener('click', () => this._setCircuitZoom(this.circuitZoom + 10));
+
+    this.dom.fsBtnFit.addEventListener('click', () => this._setCircuitZoom(100));
+    this.dom.fsZoomOut.addEventListener('click', () => this._setCircuitZoom(this.circuitZoom - 10));
+    this.dom.fsZoomIn.addEventListener('click', () => this._setCircuitZoom(this.circuitZoom + 10));
+    this.dom.fsZoomSlider.addEventListener('input', (e) => this._setCircuitZoom(e.target.value));
+
+    // Alternância de visualização dentro da Tela Cheia
+    this.dom.fsViewSplit.addEventListener('click', () => this._setTab('split'));
+    this.dom.fsViewIso.addEventListener('click', () => this._setTab('schematic'));
+    this.dom.fsView3d.addEventListener('click', () => this._setTab('3d'));
+
+    // Tela Cheia focada no circuito
+    this.dom.btnFullscreen.addEventListener('click', () => this._setFullscreenSim(!this.isFullscreenSim));
+    this.dom.fsBtnExit.addEventListener('click', () => this._setFullscreenSim(false));
+    document.addEventListener('fullscreenchange', () => {
+      if (document.fullscreenElement) {
+        this._enteredNativeFullscreen = true;
+      } else if (
+        this._enteredNativeFullscreen &&
+        this.isFullscreenSim &&
+        performance.now() - (this._fullscreenEnteredAt || 0) > 800
+      ) {
+        this._setFullscreenSim(false, false);
+      }
+    });
+
+    // Fechar popover de válvula
+    this.dom.vpClose.addEventListener('click', () => this._closeValvePopover());
+    this.dom.valvePopover.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.dom.valvePopover.addEventListener('click', (e) => e.stopPropagation());
 
     this.dom.btnToggleChart.addEventListener('click', () => {
       this.showChart = !this.showChart;
@@ -315,7 +713,7 @@ class SimulatorApp {
       }
     });
 
-    // Botões de pulso / retenção B1, B2 e Bimanual (painel principal + barra 16:9)
+    // Botões de pulso / retenção B1, B2 e Bimanual
     const bindHold = (btn, key) => {
       if (!btn) return;
       const press = (ev) => {
@@ -357,33 +755,29 @@ class SimulatorApp {
       this.engine.reset();
       this.dom.btnEstop.classList.remove('active');
       this.dom.btnEstop.textContent = 'E-STOP';
+      this.dom.fsBtnEstop.classList.remove('active');
+      this.dom.fsBtnEstop.textContent = 'E-STOP';
       this._syncCircuitUI();
     });
 
-    this.dom.btnEstop.addEventListener('click', () => {
+    const toggleEstop = () => {
       const next = !this.engine.estop;
       this.engine.triggerEstop(next);
       this.dom.btnEstop.classList.toggle('active', next);
       this.dom.btnEstop.textContent = next ? 'DESTRAVAR E-STOP' : 'E-STOP';
+      this.dom.fsBtnEstop.classList.toggle('active', next);
+      this.dom.fsBtnEstop.textContent = next ? 'DESTRAVAR' : 'E-STOP';
       this._syncCircuitUI();
-    });
+    };
+    this.dom.btnEstop.addEventListener('click', toggleEstop);
+    this.dom.fsBtnEstop.addEventListener('click', toggleEstop);
 
-    this.dom.btnFullscreen.addEventListener('click', () => {
-      if (!document.fullscreenElement) {
-        document.documentElement.requestFullscreen?.();
-      } else {
-        document.exitFullscreen?.();
-      }
-    });
-
-    // Sliders físicos (sincronizados entre painel lateral e popovers 16:9)
+    // Sliders físicos sincronizados
     this.dom.sliderPressure.addEventListener('input', (e) => this._setPressure(e.target.value));
     this.dom.qdSliderPressure.addEventListener('input', (e) => this._setPressure(e.target.value));
 
     this.dom.quickDock.querySelectorAll('[data-set-pressure]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        this._setPressure(btn.getAttribute('data-set-pressure'));
-      });
+      btn.addEventListener('click', () => this._setPressure(btn.getAttribute('data-set-pressure')));
     });
 
     this.dom.sliderLoad.addEventListener('input', (e) => this._setLoad(e.target.value));
@@ -398,10 +792,11 @@ class SimulatorApp {
     this.dom.togglePpv.addEventListener('change', (e) => this._setPpv(e.target.checked));
     this.dom.qdTogglePpv.addEventListener('change', (e) => this._setPpv(e.target.checked));
 
-    // Popovers dos botões de acesso rápido 16:9
+    // Popovers da barra de acesso rápido
     this.dom.quickDock.querySelectorAll('.qd-trigger').forEach((trigger) => {
       trigger.addEventListener('click', (e) => {
         e.stopPropagation();
+        this._closeValvePopover();
         const popId = trigger.getAttribute('data-popover');
         const pop = document.getElementById(popId);
         if (!pop) return;
@@ -419,23 +814,30 @@ class SimulatorApp {
       pop.addEventListener('click', (e) => e.stopPropagation());
     });
 
-    document.addEventListener('click', () => this._closePopovers());
+    document.addEventListener('click', (e) => {
+      this._closePopovers();
+      if (
+        performance.now() - (this._lastValveTouchTs || 0) > 250 &&
+        !e.target.closest('[data-valve-control]') &&
+        !e.target.closest('#valve-popover')
+      ) {
+        this._closeValvePopover();
+      }
+    });
 
     // Abas de visualização
     Object.entries(this.dom.tabs).forEach(([tabKey, btn]) => {
       btn.addEventListener('click', () => this._setTab(tabKey));
     });
 
-    // Controles do Visualizador 3D (sincronizados)
+    // Controles do Visualizador 3D
     this.dom.btnCutaway.addEventListener('click', () => this._setCutaway(!this.viewer3d.cutaway));
     this.dom.qdBtnCutaway.addEventListener('click', () => this._setCutaway(!this.viewer3d.cutaway));
 
     this.dom.btnAutorotate.addEventListener('click', () => this._setAutorotate(!this.viewer3d.autoRotate));
     this.dom.qdBtnAutorotate.addEventListener('click', () => this._setAutorotate(!this.viewer3d.autoRotate));
 
-    this.dom.btnResetCam.addEventListener('click', () => {
-      this.viewer3d.resetCamera();
-    });
+    this.dom.btnResetCam.addEventListener('click', () => this.viewer3d.resetCamera());
 
     this.dom.sliderExplode.addEventListener('input', (e) => this._setExplode(e.target.value));
     this.dom.qdSliderExplode.addEventListener('input', (e) => this._setExplode(e.target.value));
@@ -449,6 +851,19 @@ class SimulatorApp {
     this.dom.btnClearChart.addEventListener('click', () => {
       this.engine.history = [];
     });
+    // Modal de atalhos de apresentação e detecção dinâmica ao redimensionar
+    this.dom.btnShortcuts.addEventListener('click', () => {
+      this.dom.shortcutsModal.hidden = !this.dom.shortcutsModal.hidden;
+    });
+    this.dom.shortcutsClose.addEventListener('click', () => {
+      this.dom.shortcutsModal.hidden = true;
+    });
+    this.dom.shortcutsModal.addEventListener('click', (e) => {
+      if (e.target === this.dom.shortcutsModal) {
+        this.dom.shortcutsModal.hidden = true;
+      }
+    });
+    window.addEventListener('resize', () => this._detectDevice(true));
   }
 
   _setTab(tabKey) {
@@ -458,6 +873,10 @@ class SimulatorApp {
       btn.classList.toggle('active', isAct);
       btn.setAttribute('aria-selected', String(isAct));
     });
+
+    this.dom.fsViewSplit.classList.toggle('active', tabKey === 'split');
+    this.dom.fsViewIso.classList.toggle('active', tabKey === 'schematic');
+    this.dom.fsView3d.classList.toggle('active', tabKey === '3d');
 
     const grid = this.dom.mainViewGrid;
     grid.classList.remove('single-schematic', 'single-3d', 'hidden');
@@ -476,12 +895,25 @@ class SimulatorApp {
   }
 
   _bindKeyboard() {
+    const themesOrder = ['light', 'dark', 'dark-contrast', 'rose'];
+    const tabsOrder = ['split', 'schematic', '3d'];
+
     window.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
+        if (!this.dom.shortcutsModal.hidden) {
+          this.dom.shortcutsModal.hidden = true;
+          return;
+        }
         this._closePopovers();
+        this._closeValvePopover();
+        if (this.isFullscreenSim) {
+          this._setFullscreenSim(false);
+        }
         return;
       }
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+
+      const lower = e.key.toLowerCase();
       if (e.key === '1') {
         this.engine.inputs.b1 = true;
         this.dom.btnB1.classList.add('pressed');
@@ -499,10 +931,55 @@ class SimulatorApp {
             this._syncCircuitUI();
           }
         }
-      } else if (e.key.toLowerCase() === 'e') {
+      } else if (lower === 'e') {
         this.dom.btnEstop.click();
-      } else if (e.key.toLowerCase() === 'w') {
-        this._toggle16x9();
+      } else if (lower === 'p') {
+        this.dom.btnPause.click();
+      } else if (lower === 'r') {
+        this.dom.btnReset.click();
+      } else if (lower === 'w') {
+        this._setLayoutMode(this.layoutMode === '16x9' ? 'auto' : '16x9');
+      } else if (lower === 'm') {
+        this._setLayoutMode(this.layoutMode === 'smartphone' ? 'auto' : 'smartphone');
+      } else if (lower === 'f') {
+        e.preventDefault();
+        this._setFullscreenSim(!this.isFullscreenSim);
+      } else if (lower === 'c') {
+        const idx = tabsOrder.indexOf(this.activeTab);
+        const nextTab = tabsOrder[(idx + 1) % tabsOrder.length];
+        this._setTab(nextTab);
+      } else if (lower === 't') {
+        const idx = themesOrder.indexOf(this.theme);
+        const nextTheme = themesOrder[(idx + 1) % themesOrder.length];
+        this._setTheme(nextTheme);
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        const idx = CIRCUITS.findIndex((c) => c.id === this.engine.circuitId);
+        const next = CIRCUITS[(idx + 1) % CIRCUITS.length];
+        this.engine.setCircuit(next.id);
+        this._closeValvePopover();
+        this._syncCircuitUI();
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        const idx = CIRCUITS.findIndex((c) => c.id === this.engine.circuitId);
+        const prev = CIRCUITS[(idx - 1 + CIRCUITS.length) % CIRCUITS.length];
+        this.engine.setCircuit(prev.id);
+        this._closeValvePopover();
+        this._syncCircuitUI();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        this._setPressure(this.engine.supplyPressure + 0.5);
+      } else if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        this._setPressure(this.engine.supplyPressure - 0.5);
+      } else if (e.key === '+' || e.key === '=') {
+        this._setCircuitZoom(this.circuitZoom + 10);
+      } else if (e.key === '-' || e.key === '_') {
+        this._setCircuitZoom(this.circuitZoom - 10);
+      } else if (e.key === '0') {
+        this._setCircuitZoom(100);
+      } else if (e.key === '?' || lower === 'h') {
+        this.dom.shortcutsModal.hidden = !this.dom.shortcutsModal.hidden;
       }
     });
 
@@ -729,7 +1206,7 @@ class SimulatorApp {
 
     this.dom.hud3dChambers.textContent = `PA: ${cA.pA.toFixed(1)} bar | PB: ${cA.pB.toFixed(1)} bar`;
 
-    // Telemetria compacta da barra 16:9
+    // Telemetria compacta da barra 16:9 / Tela Cheia
     const maxAdv = Math.round(this.engine.getMaxAdvanceForce());
     this.dom.qdPos.textContent = `${cA.pos.toFixed(1)} mm`;
     this.dom.qdS1.classList.toggle('on', cA.s1);

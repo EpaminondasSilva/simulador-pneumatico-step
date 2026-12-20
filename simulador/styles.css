@@ -34,6 +34,23 @@
   --danger-soft: #feecec;
   --warning: #d97706;
 
+  /* SVG Schematic & Chart Theme Tokens */
+  --svg-ink: #0f1c2e;
+  --svg-muted: #475569;
+  --svg-card: #ffffff;
+  --svg-valve-active: #e0f2fe;
+  --svg-air-on: #0284c7;
+  --svg-air-flow: #7dd3fc;
+  --svg-air-off: #94a3b8;
+  --svg-sensor-on: #16a34a;
+  --svg-sensor-bg: #dcfce7;
+  --svg-solenoid-on: #ea580c;
+  --svg-solenoid-bg: #ffedd5;
+  --svg-barrel-cap: #cbd5e1;
+  --svg-chart-grid: #e2e8f0;
+  --svg-chart-line-a: #0086cb;
+  --svg-chart-line-b: #ea580c;
+
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
@@ -46,6 +63,142 @@
   --font-mono: "JetBrains Mono", "Cascadia Code", "Fira Code", ui-monospace, monospace;
 
   --topbar-h: 58px;
+  --text-scale: 1;
+  --circuit-zoom: 1;
+}
+
+/* ---------- Tema Escuro Técnico (Dark Mode) ---------- */
+body[data-theme="dark"] {
+  --bg-app: #0c1420;
+  --bg-surface: #141f30;
+  --bg-surface-subtle: #1a273b;
+  --bg-canvas: #101927;
+  --bg-stage-3d: #0b121c;
+  --bg-stage-3d-top: #131f30;
+
+  --ink-primary: #edf3fb;
+  --ink-secondary: #b7c6db;
+  --ink-muted: #8498b3;
+
+  --border-subtle: #25354d;
+  --border-strong: #374c6b;
+
+  --festo-blue: #1ea4e8;
+  --festo-blue-hover: #38bdf8;
+  --festo-blue-soft: rgba(30, 164, 232, 0.16);
+  --air-pressurized: #38bdf8;
+  --air-exhaust: #64748b;
+  --signal-active: #fb923c;
+  --signal-active-soft: rgba(251, 146, 60, 0.18);
+  --sensor-on: #22c55e;
+  --sensor-on-soft: rgba(34, 197, 94, 0.18);
+  --danger-soft: rgba(220, 38, 38, 0.22);
+
+  --svg-ink: #e2ecf8;
+  --svg-muted: #94a9c4;
+  --svg-card: #182538;
+  --svg-valve-active: #163a59;
+  --svg-air-on: #38bdf8;
+  --svg-air-flow: #bae6fd;
+  --svg-air-off: #526580;
+  --svg-sensor-on: #22c55e;
+  --svg-sensor-bg: #143625;
+  --svg-solenoid-on: #fb923c;
+  --svg-solenoid-bg: #402614;
+  --svg-barrel-cap: #475569;
+  --svg-chart-grid: #24344c;
+  --svg-chart-line-a: #38bdf8;
+  --svg-chart-line-b: #fb923c;
+}
+
+/* ---------- Tema Escuro Alto Contraste (Projetor) ---------- */
+body[data-theme="dark-contrast"] {
+  --bg-app: #05080f;
+  --bg-surface: #0e1522;
+  --bg-surface-subtle: #141e30;
+  --bg-canvas: #080d17;
+  --bg-stage-3d: #05080f;
+  --bg-stage-3d-top: #0d1624;
+
+  --ink-primary: #ffffff;
+  --ink-secondary: #d4e2f4;
+  --ink-muted: #9bb0cc;
+
+  --border-subtle: #2b3f5e;
+  --border-strong: #496691;
+
+  --festo-blue: #06b6d4;
+  --festo-blue-hover: #22d3ee;
+  --festo-blue-soft: rgba(6, 182, 212, 0.2);
+  --air-pressurized: #22d3ee;
+  --air-exhaust: #7c8ea8;
+  --signal-active: #f59e0b;
+  --signal-active-soft: rgba(245, 158, 11, 0.22);
+  --sensor-on: #4ade80;
+  --sensor-on-soft: rgba(74, 222, 128, 0.2);
+  --danger-soft: rgba(239, 68, 68, 0.25);
+
+  --svg-ink: #ffffff;
+  --svg-muted: #b6c8e0;
+  --svg-card: #121c2e;
+  --svg-valve-active: #0e3b4f;
+  --svg-air-on: #22d3ee;
+  --svg-air-flow: #cffafe;
+  --svg-air-off: #64748b;
+  --svg-sensor-on: #4ade80;
+  --svg-sensor-bg: #113823;
+  --svg-solenoid-on: #fbbf24;
+  --svg-solenoid-bg: #3f2b0d;
+  --svg-barrel-cap: #5b6d85;
+  --svg-chart-grid: #253650;
+  --svg-chart-line-a: #22d3ee;
+  --svg-chart-line-b: #fbbf24;
+}
+
+/* ---------- Tema Paleta Rosa (Rose Presentation Palette) ---------- */
+body[data-theme="rose"] {
+  --bg-app: #fdf2f8;
+  --bg-surface: #ffffff;
+  --bg-surface-subtle: #fce7f3;
+  --bg-canvas: #fff8fb;
+  --bg-stage-3d: #331328;
+  --bg-stage-3d-top: #4a1c3a;
+
+  --ink-primary: #4a0e2e;
+  --ink-secondary: #7a2854;
+  --ink-muted: #9d4e78;
+
+  --border-subtle: #f5c6df;
+  --border-strong: #e89ac4;
+
+  --festo-blue: #db2777;
+  --festo-blue-hover: #be185d;
+  --festo-blue-soft: #fce7f3;
+  --air-pressurized: #db2777;
+  --air-exhaust: #b88ca5;
+  --signal-active: #e11d48;
+  --signal-active-soft: #ffe4e6;
+  --sensor-on: #15803d;
+  --sensor-on-soft: #dcfce7;
+  --danger: #be123c;
+  --danger-hover: #9f1239;
+  --danger-soft: #ffe4e6;
+
+  --svg-ink: #4a0e2e;
+  --svg-muted: #8b3c66;
+  --svg-card: #ffffff;
+  --svg-valve-active: #fce7f3;
+  --svg-air-on: #db2777;
+  --svg-air-flow: #f9a8d4;
+  --svg-air-off: #c49ab2;
+  --svg-sensor-on: #16a34a;
+  --svg-sensor-bg: #dcfce7;
+  --svg-solenoid-on: #e11d48;
+  --svg-solenoid-bg: #ffe4e6;
+  --svg-barrel-cap: #e6bfd5;
+  --svg-chart-grid: #f3cfe2;
+  --svg-chart-line-a: #db2777;
+  --svg-chart-line-b: #9333ea;
 }
 
 *,
@@ -61,7 +214,7 @@ html, body {
   background: var(--bg-app);
   color: var(--ink-primary);
   font-family: var(--font-sans);
-  font-size: 14px;
+  font-size: calc(14px * var(--text-scale));
   line-height: 1.45;
   -webkit-font-smoothing: antialiased;
 }
@@ -313,12 +466,12 @@ button {
   padding: 11px 8px;
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
-  background: linear-gradient(180deg, #ffffff 0%, #f3f6fa 100%);
+  background: var(--bg-surface-subtle);
   color: var(--ink-primary);
   font-weight: 600;
   font-size: 12.5px;
   transition: all 0.12s ease;
-  box-shadow: 0 2px 0 rgba(15, 28, 46, 0.07);
+  box-shadow: 0 2px 0 rgba(15, 28, 46, 0.09);
 }
 
 .op-btn:hover {
@@ -1254,6 +1407,496 @@ body.layout-16x9 .quick-dock-actions .btn.running {
   background: var(--sensor-on);
   border-color: #15803d;
   color: #ffffff;
+}
+
+/* ---------- Popover Flutuante ao Tocar nas Válvulas no Circuito ---------- */
+
+.schematic-stage {
+  overflow: hidden;
+}
+
+.circuit-zoom-wrap {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(var(--circuit-zoom, 1));
+  transform-origin: center center;
+  transition: transform 0.15s ease;
+}
+
+.valve-popover {
+  position: absolute;
+  z-index: 65;
+  width: 246px;
+  padding: 11px 13px;
+  background: var(--bg-surface);
+  border: 1.5px solid var(--festo-blue);
+  border-radius: var(--radius-md);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.24);
+  color: var(--ink-primary);
+}
+
+.valve-popover-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+
+.valve-popover-title {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.valve-popover-close {
+  border: none;
+  background: transparent;
+  color: var(--ink-muted);
+  font-size: 15px;
+  line-height: 1;
+  padding: 2px 5px;
+  border-radius: 4px;
+}
+
+.valve-popover-close:hover {
+  background: var(--bg-surface-subtle);
+  color: var(--ink-primary);
+}
+
+.svg-valve-touch {
+  cursor: pointer;
+}
+
+.svg-valve-touch:hover .valve-hit-ring {
+  stroke: var(--festo-blue);
+  stroke-opacity: 0.9;
+}
+
+/* ---------- Barra de Perfil de Apresentação (4 Modos + Temas + Zoom A-/A+) ---------- */
+
+.presentation-strip {
+  background: var(--bg-surface-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 5px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.pres-group {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.pres-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--ink-muted);
+  margin-right: 2px;
+}
+
+.pres-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border-subtle);
+  margin: 0 4px;
+}
+
+.theme-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.theme-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 1px solid rgba(128, 128, 128, 0.45);
+  display: inline-block;
+}
+
+body.layout-16x9 .presentation-strip {
+  padding: 3px 12px;
+}
+
+.device-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: var(--festo-blue-soft);
+  border: 1px solid var(--border-strong);
+  color: var(--festo-blue-hover);
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 700;
+}
+
+/* ---------- Modal de Atalhos de Teclado ---------- */
+
+.modal-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  background: rgba(8, 15, 28, 0.62);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.modal-card {
+  width: min(640px, 100%);
+  max-height: 90vh;
+  overflow-y: auto;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-lg);
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+  padding: 16px 18px 18px;
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-bottom: 10px;
+  margin-bottom: 12px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.modal-head h2 {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--ink-primary);
+}
+
+.shortcuts-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
+  gap: 8px;
+}
+
+.shortcut-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 9px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+
+.shortcut-row kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 24px;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 1px 0 var(--border-strong);
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  flex-shrink: 0;
+}
+
+/* ---------- Modos Celular (Smartphone / Touch) e Documento A4 ---------- */
+
+body.mode-smartphone .app-shell {
+  max-width: 440px;
+  margin: 0 auto;
+  min-height: 100vh;
+  padding-bottom: 64px;
+  box-shadow: 0 6px 28px rgba(0, 0, 0, 0.18);
+  background: var(--bg-app);
+}
+
+body.mode-smartphone .topbar {
+  padding: 8px 10px;
+  gap: 8px;
+}
+
+body.mode-smartphone .presentation-strip {
+  padding: 6px 10px;
+  gap: 6px;
+}
+
+body.mode-smartphone .workspace {
+  padding: 8px 10px 14px;
+  gap: 10px;
+}
+
+body.mode-smartphone .workspace,
+body.mode-smartphone .view-grid,
+body.mode-smartphone .step-workspace.visible {
+  grid-template-columns: 1fr !important;
+}
+
+body.mode-smartphone .brand-text h1 {
+  font-size: 13.5px;
+}
+
+body.mode-smartphone .brand-sub {
+  font-size: 10px;
+}
+
+body.mode-smartphone .schematic-stage {
+  min-height: 290px;
+  padding: 4px;
+}
+
+body.mode-smartphone .viewer3d-stage,
+body.mode-smartphone #canvas-3d {
+  min-height: 280px;
+  height: 280px;
+}
+
+body.mode-smartphone .btn,
+body.mode-smartphone .tab-btn,
+body.mode-smartphone .select-control {
+  min-height: 34px;
+}
+
+body.mode-smartphone .quick-dock {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: 0;
+  width: min(440px, 100vw);
+  z-index: 45;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 6px 8px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-strong);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.14);
+  flex-wrap: wrap;
+}
+
+body.mode-smartphone .quick-dock-telemetry {
+  display: none;
+}
+
+body.mode-smartphone .qd-popover {
+  width: min(260px, calc(100vw - 24px));
+}
+
+body.mode-doc .app-shell {
+  max-width: 980px;
+  margin: 12px auto;
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+}
+
+body.mode-doc .workspace {
+  grid-template-columns: 280px minmax(0, 1fr);
+}
+
+body.mode-doc .view-grid {
+  grid-template-columns: 1fr;
+}
+
+@media print {
+  .presentation-strip,
+  .topbar-controls,
+  .stage-tabs,
+  .viewer3d-controls,
+  .quick-dock,
+  .fs-header {
+    display: none !important;
+  }
+  html, body {
+    background: #ffffff !important;
+    color: #0f1c2e !important;
+  }
+  .workspace {
+    grid-template-columns: 1fr !important;
+    padding: 0 !important;
+  }
+}
+
+/* ---------- Modo Tela Cheia Focado no Circuito (com Redimensionamento) ---------- */
+
+.fs-header {
+  display: none;
+}
+
+body.mode-fullscreen-sim {
+  height: 100vh;
+  overflow: hidden;
+  background: var(--bg-app);
+}
+
+body.mode-fullscreen-sim .app-shell {
+  width: 100vw;
+  height: 100vh;
+  max-width: none;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: none;
+  border: none;
+}
+
+body.mode-fullscreen-sim .topbar,
+body.mode-fullscreen-sim .presentation-strip,
+body.mode-fullscreen-sim .control-rail,
+body.mode-fullscreen-sim .stage-tabs,
+body.mode-fullscreen-sim #card-chart {
+  display: none !important;
+}
+
+body.mode-fullscreen-sim .fs-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 7px 14px;
+  background: var(--bg-surface);
+  border-bottom: 2px solid var(--festo-blue);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.fs-title-block {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.fs-sim-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink-primary);
+  line-height: 1.2;
+}
+
+.fs-circuit-name {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--festo-blue-hover);
+  line-height: 1.2;
+}
+
+.fs-controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.fs-zoom-box {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 2px 7px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface-subtle);
+  border: 1px solid var(--border-subtle);
+}
+
+.fs-zoom-box input[type="range"] {
+  width: 84px;
+}
+
+body.mode-fullscreen-sim .workspace {
+  flex: 1;
+  min-height: 0;
+  max-width: none;
+  width: 100%;
+  margin: 0;
+  padding: 8px 12px;
+  grid-template-columns: 1fr;
+  gap: 0;
+  overflow: hidden;
+}
+
+body.mode-fullscreen-sim .stage-column {
+  min-height: 0;
+  height: 100%;
+  gap: 0;
+  overflow: hidden;
+}
+
+body.mode-fullscreen-sim .view-grid {
+  flex: 1;
+  min-height: 0;
+  height: 100%;
+  gap: 10px;
+  align-items: stretch;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+}
+
+body.mode-fullscreen-sim .view-grid.single-schematic,
+body.mode-fullscreen-sim .view-grid.single-3d {
+  grid-template-columns: 1fr;
+}
+
+body.mode-fullscreen-sim .view-grid > .panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+}
+
+body.mode-fullscreen-sim .schematic-stage {
+  flex: 1;
+  min-height: 0;
+  padding: 6px;
+}
+
+body.mode-fullscreen-sim .schematic-stage svg {
+  width: 100%;
+  height: 100%;
+  max-height: none;
+}
+
+body.mode-fullscreen-sim .viewer3d-stage {
+  flex: 1;
+  min-height: 0;
+}
+
+body.mode-fullscreen-sim #canvas-3d {
+  width: 100%;
+  height: 100%;
+}
+
+body.mode-fullscreen-sim .quick-dock {
+  position: relative;
+  z-index: 35;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 14px;
+  background: var(--bg-surface);
+  border-top: 1px solid var(--border-subtle);
+  flex-shrink: 0;
 }
 
 /* ---------- Responsive ---------- */
