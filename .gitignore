@@ -1,0 +1,11 @@
+# Arquivos de sistema operacional
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Temporários e cache
+*.tmp
+*.bak
+*.log
+__pycache__/
+node_modules/
