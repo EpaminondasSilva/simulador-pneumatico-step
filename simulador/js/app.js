@@ -124,6 +124,35 @@ class SimulatorApp {
       stepSpecsBody: document.querySelector('#step-specs-table tbody'),
       stepPartsList: document.getElementById('step-parts-list'),
       btnViewStep3d: document.getElementById('btn-view-step-3d'),
+
+      // Barra de Acesso Rápido 16:9 e Sliders Flutuantes
+      quickDock: document.getElementById('quick-dock-16x9'),
+      qdB1: document.getElementById('qd-b1'),
+      qdB2: document.getElementById('qd-b2'),
+      qdBimanual: document.getElementById('qd-bimanual'),
+      qdCycle: document.getElementById('qd-cycle'),
+      qdValPressure: document.getElementById('qd-val-pressure'),
+      qdPopValPressure: document.getElementById('qd-pop-val-pressure'),
+      qdSliderPressure: document.getElementById('qd-slider-pressure'),
+      qdValLoad: document.getElementById('qd-val-load'),
+      qdPopValLoad: document.getElementById('qd-pop-val-load'),
+      qdSliderLoad: document.getElementById('qd-slider-load'),
+      qdLoadNote: document.getElementById('qd-load-note'),
+      qdValFlow: document.getElementById('qd-val-flow'),
+      qdPopValFlowAdv: document.getElementById('qd-pop-val-flow-adv'),
+      qdPopValFlowRet: document.getElementById('qd-pop-val-flow-ret'),
+      qdSliderFlowAdv: document.getElementById('qd-slider-flow-adv'),
+      qdSliderFlowRet: document.getElementById('qd-slider-flow-ret'),
+      qdTogglePpv: document.getElementById('qd-toggle-ppv'),
+      qdValExplode: document.getElementById('qd-val-explode'),
+      qdPopValExplode: document.getElementById('qd-pop-val-explode'),
+      qdSliderExplode: document.getElementById('qd-slider-explode'),
+      qdBtnCutaway: document.getElementById('qd-btn-cutaway'),
+      qdBtnAutorotate: document.getElementById('qd-btn-autorotate'),
+      qdPos: document.getElementById('qd-pos'),
+      qdS1: document.getElementById('qd-s1'),
+      qdS2: document.getElementById('qd-s2'),
+      qdForce: document.getElementById('qd-force'),
     };
     this.showChart = true;
     this.is16x9 = false;
@@ -141,30 +170,52 @@ class SimulatorApp {
     this.dom.circuitDesc.textContent = circuit.description;
 
     // Botão bimanual aparece apenas no circuito 5
-    this.dom.btnBimanual.hidden = circuit.id !== 'two_hand_safety';
+    const isBimanual = circuit.id === 'two_hand_safety';
+    this.dom.btnBimanual.hidden = !isBimanual;
+    this.dom.qdBimanual.hidden = !isBimanual;
 
     // Texto contextual do botão de ciclo
     if (circuit.id === 'auto_cycle' || circuit.id === 'sequence_abba') {
       this.dom.btnCycle.hidden = false;
+      this.dom.qdCycle.hidden = false;
       this.dom.cycleBtnLabel.textContent = this.engine.inputs.cycleOn
         ? 'Parar Ciclo Contínuo'
         : 'Iniciar Ciclo Contínuo';
       this.dom.btnCycle.classList.toggle('running', this.engine.inputs.cycleOn);
+      this.dom.qdCycle.textContent = this.engine.inputs.cycleOn ? 'Parar Ciclo' : 'Ciclo Auto';
+      this.dom.qdCycle.classList.toggle('running', this.engine.inputs.cycleOn);
     } else {
       this.dom.btnCycle.hidden = true;
+      this.dom.qdCycle.hidden = true;
     }
 
     // Rótulo contextual de B1 e B2
     if (circuit.id === 'sequence_abba') {
       this.dom.btnB1.firstElementChild.textContent = 'B1 — 1 Ciclo (A+B+B-A-)';
       this.dom.btnB2.firstElementChild.textContent = 'B2 — Resetar Sequência';
+      this.dom.qdB1.textContent = 'B1 1 Ciclo';
+      this.dom.qdB2.textContent = 'B2 Reset';
     } else if (circuit.id === 'electropneumatic') {
       this.dom.btnB1.firstElementChild.textContent = 'B1 — Liga 24V (K1/Y1)';
       this.dom.btnB2.firstElementChild.textContent = 'B2 — Desliga / Retorno';
+      this.dom.qdB1.textContent = 'B1 Liga 24V';
+      this.dom.qdB2.textContent = 'B2 Desliga';
     } else {
       this.dom.btnB1.firstElementChild.textContent = 'B1 — Avançar';
       this.dom.btnB2.firstElementChild.textContent = 'B2 — Recuar';
+      this.dom.qdB1.textContent = 'B1 Avançar';
+      this.dom.qdB2.textContent = 'B2 Recuar';
     }
+  }
+
+  _closePopovers() {
+    this.dom.quickDock.querySelectorAll('.qd-popover').forEach((pop) => {
+      pop.hidden = true;
+    });
+    this.dom.quickDock.querySelectorAll('.qd-trigger').forEach((btn) => {
+      btn.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+    });
   }
 
   _toggle16x9(forceState) {
@@ -172,6 +223,78 @@ class SimulatorApp {
     document.body.classList.toggle('layout-16x9', this.is16x9);
     this.dom.btnMode16x9.classList.toggle('active', this.is16x9);
     this.dom.btnMode16x9.textContent = this.is16x9 ? 'Tela 16:9 ✓' : 'Tela 16:9';
+    if (!this.is16x9) {
+      this._closePopovers();
+    }
+  }
+
+  _setPressure(val) {
+    const p = Math.max(0, Math.min(10, Number(val)));
+    this.engine.supplyPressure = p;
+    const text = `${p.toFixed(1)} bar`;
+    this.dom.sliderPressure.value = String(p);
+    this.dom.valPressure.textContent = text;
+    this.dom.qdSliderPressure.value = String(p);
+    this.dom.qdValPressure.textContent = text;
+    this.dom.qdPopValPressure.textContent = text;
+  }
+
+  _setLoad(val) {
+    const load = Math.max(0, Math.min(500, parseInt(val, 10) || 0));
+    this.engine.loadN = load;
+    const text = `${load} N`;
+    this.dom.sliderLoad.value = String(load);
+    this.dom.valLoad.textContent = text;
+    this.dom.qdSliderLoad.value = String(load);
+    this.dom.qdValLoad.textContent = text;
+    this.dom.qdPopValLoad.textContent = text;
+  }
+
+  _setFlowAdv(val) {
+    const v = Math.max(10, Math.min(100, parseInt(val, 10) || 70));
+    this.engine.flowAdv = v;
+    this.dom.sliderFlowAdv.value = String(v);
+    this.dom.valFlowAdv.textContent = `${v}%`;
+    this.dom.qdSliderFlowAdv.value = String(v);
+    this.dom.qdPopValFlowAdv.textContent = `${v}%`;
+    this.dom.qdValFlow.textContent = `${this.engine.flowAdv}/${this.engine.flowRet}%`;
+  }
+
+  _setFlowRet(val) {
+    const v = Math.max(10, Math.min(100, parseInt(val, 10) || 70));
+    this.engine.flowRet = v;
+    this.dom.sliderFlowRet.value = String(v);
+    this.dom.valFlowRet.textContent = `${v}%`;
+    this.dom.qdSliderFlowRet.value = String(v);
+    this.dom.qdPopValFlowRet.textContent = `${v}%`;
+    this.dom.qdValFlow.textContent = `${this.engine.flowAdv}/${this.engine.flowRet}%`;
+  }
+
+  _setPpv(enabled) {
+    this.engine.ppvEnabled = Boolean(enabled);
+    this.dom.togglePpv.checked = this.engine.ppvEnabled;
+    this.dom.qdTogglePpv.checked = this.engine.ppvEnabled;
+  }
+
+  _setExplode(pct) {
+    const v = Math.max(0, Math.min(100, parseInt(pct, 10) || 0));
+    this.viewer3d.explode = v / 100;
+    this.dom.sliderExplode.value = String(v);
+    this.dom.qdSliderExplode.value = String(v);
+    this.dom.qdValExplode.textContent = `${v}%`;
+    this.dom.qdPopValExplode.textContent = `${v}%`;
+  }
+
+  _setCutaway(active) {
+    this.viewer3d.cutaway = Boolean(active);
+    this.dom.btnCutaway.classList.toggle('active', this.viewer3d.cutaway);
+    this.dom.qdBtnCutaway.classList.toggle('active', this.viewer3d.cutaway);
+  }
+
+  _setAutorotate(active) {
+    this.viewer3d.autoRotate = Boolean(active);
+    this.dom.btnAutorotate.classList.toggle('active', this.viewer3d.autoRotate);
+    this.dom.qdBtnAutorotate.classList.toggle('active', this.viewer3d.autoRotate);
   }
 
   _bindControls() {
@@ -192,8 +315,9 @@ class SimulatorApp {
       }
     });
 
-    // Botões de pulso / retenção B1, B2 e Bimanual
+    // Botões de pulso / retenção B1, B2 e Bimanual (painel principal + barra 16:9)
     const bindHold = (btn, key) => {
+      if (!btn) return;
       const press = (ev) => {
         ev.preventDefault();
         this.engine.inputs[key] = true;
@@ -211,12 +335,17 @@ class SimulatorApp {
     bindHold(this.dom.btnB1, 'b1');
     bindHold(this.dom.btnB2, 'b2');
     bindHold(this.dom.btnBimanual, 'bimanualHold');
+    bindHold(this.dom.qdB1, 'b1');
+    bindHold(this.dom.qdB2, 'b2');
+    bindHold(this.dom.qdBimanual, 'bimanualHold');
 
-    this.dom.btnCycle.addEventListener('click', () => {
+    const toggleCycle = () => {
       if (this.engine.estop) return;
       this.engine.inputs.cycleOn = !this.engine.inputs.cycleOn;
       this._syncCircuitUI();
-    });
+    };
+    this.dom.btnCycle.addEventListener('click', toggleCycle);
+    this.dom.qdCycle.addEventListener('click', toggleCycle);
 
     this.dom.btnPause.addEventListener('click', () => {
       this.engine.paused = !this.engine.paused;
@@ -247,54 +376,69 @@ class SimulatorApp {
       }
     });
 
-    // Sliders físicos
-    this.dom.sliderPressure.addEventListener('input', (e) => {
-      this.engine.supplyPressure = parseFloat(e.target.value);
-      this.dom.valPressure.textContent = `${this.engine.supplyPressure.toFixed(1)} bar`;
+    // Sliders físicos (sincronizados entre painel lateral e popovers 16:9)
+    this.dom.sliderPressure.addEventListener('input', (e) => this._setPressure(e.target.value));
+    this.dom.qdSliderPressure.addEventListener('input', (e) => this._setPressure(e.target.value));
+
+    this.dom.quickDock.querySelectorAll('[data-set-pressure]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        this._setPressure(btn.getAttribute('data-set-pressure'));
+      });
     });
 
-    this.dom.sliderLoad.addEventListener('input', (e) => {
-      this.engine.loadN = parseInt(e.target.value, 10);
-      this.dom.valLoad.textContent = `${this.engine.loadN} N`;
+    this.dom.sliderLoad.addEventListener('input', (e) => this._setLoad(e.target.value));
+    this.dom.qdSliderLoad.addEventListener('input', (e) => this._setLoad(e.target.value));
+
+    this.dom.sliderFlowAdv.addEventListener('input', (e) => this._setFlowAdv(e.target.value));
+    this.dom.qdSliderFlowAdv.addEventListener('input', (e) => this._setFlowAdv(e.target.value));
+
+    this.dom.sliderFlowRet.addEventListener('input', (e) => this._setFlowRet(e.target.value));
+    this.dom.qdSliderFlowRet.addEventListener('input', (e) => this._setFlowRet(e.target.value));
+
+    this.dom.togglePpv.addEventListener('change', (e) => this._setPpv(e.target.checked));
+    this.dom.qdTogglePpv.addEventListener('change', (e) => this._setPpv(e.target.checked));
+
+    // Popovers dos botões de acesso rápido 16:9
+    this.dom.quickDock.querySelectorAll('.qd-trigger').forEach((trigger) => {
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const popId = trigger.getAttribute('data-popover');
+        const pop = document.getElementById(popId);
+        if (!pop) return;
+        const willOpen = pop.hidden;
+        this._closePopovers();
+        if (willOpen) {
+          pop.hidden = false;
+          trigger.classList.add('open');
+          trigger.setAttribute('aria-expanded', 'true');
+        }
+      });
     });
 
-    this.dom.sliderFlowAdv.addEventListener('input', (e) => {
-      this.engine.flowAdv = parseInt(e.target.value, 10);
-      this.dom.valFlowAdv.textContent = `${this.engine.flowAdv}%`;
+    this.dom.quickDock.querySelectorAll('.qd-popover').forEach((pop) => {
+      pop.addEventListener('click', (e) => e.stopPropagation());
     });
 
-    this.dom.sliderFlowRet.addEventListener('input', (e) => {
-      this.engine.flowRet = parseInt(e.target.value, 10);
-      this.dom.valFlowRet.textContent = `${this.engine.flowRet}%`;
-    });
-
-    this.dom.togglePpv.addEventListener('change', (e) => {
-      this.engine.ppvEnabled = e.target.checked;
-    });
+    document.addEventListener('click', () => this._closePopovers());
 
     // Abas de visualização
     Object.entries(this.dom.tabs).forEach(([tabKey, btn]) => {
       btn.addEventListener('click', () => this._setTab(tabKey));
     });
 
-    // Controles do Visualizador 3D
-    this.dom.btnCutaway.addEventListener('click', () => {
-      this.viewer3d.cutaway = !this.viewer3d.cutaway;
-      this.dom.btnCutaway.classList.toggle('active', this.viewer3d.cutaway);
-    });
+    // Controles do Visualizador 3D (sincronizados)
+    this.dom.btnCutaway.addEventListener('click', () => this._setCutaway(!this.viewer3d.cutaway));
+    this.dom.qdBtnCutaway.addEventListener('click', () => this._setCutaway(!this.viewer3d.cutaway));
 
-    this.dom.btnAutorotate.addEventListener('click', () => {
-      this.viewer3d.autoRotate = !this.viewer3d.autoRotate;
-      this.dom.btnAutorotate.classList.toggle('active', this.viewer3d.autoRotate);
-    });
+    this.dom.btnAutorotate.addEventListener('click', () => this._setAutorotate(!this.viewer3d.autoRotate));
+    this.dom.qdBtnAutorotate.addEventListener('click', () => this._setAutorotate(!this.viewer3d.autoRotate));
 
     this.dom.btnResetCam.addEventListener('click', () => {
       this.viewer3d.resetCamera();
     });
 
-    this.dom.sliderExplode.addEventListener('input', (e) => {
-      this.viewer3d.explode = parseInt(e.target.value, 10) / 100;
-    });
+    this.dom.sliderExplode.addEventListener('input', (e) => this._setExplode(e.target.value));
+    this.dom.qdSliderExplode.addEventListener('input', (e) => this._setExplode(e.target.value));
 
     this.dom.btn3dMode.addEventListener('click', () => {
       this.viewer3d.setCustomStep(null);
@@ -333,13 +477,19 @@ class SimulatorApp {
 
   _bindKeyboard() {
     window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        this._closePopovers();
+        return;
+      }
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
       if (e.key === '1') {
         this.engine.inputs.b1 = true;
         this.dom.btnB1.classList.add('pressed');
+        this.dom.qdB1.classList.add('pressed');
       } else if (e.key === '2') {
         this.engine.inputs.b2 = true;
         this.dom.btnB2.classList.add('pressed');
+        this.dom.qdB2.classList.add('pressed');
       } else if (e.code === 'Space') {
         const c = this.engine.getCircuit();
         if (c.id === 'auto_cycle' || c.id === 'sequence_abba') {
@@ -360,9 +510,11 @@ class SimulatorApp {
       if (e.key === '1') {
         this.engine.inputs.b1 = false;
         this.dom.btnB1.classList.remove('pressed');
+        this.dom.qdB1.classList.remove('pressed');
       } else if (e.key === '2') {
         this.engine.inputs.b2 = false;
         this.dom.btnB2.classList.remove('pressed');
+        this.dom.qdB2.classList.remove('pressed');
       }
     });
   }
@@ -576,6 +728,18 @@ class SimulatorApp {
     this.dom.sysStatusPill.classList.toggle('stopped', stopped);
 
     this.dom.hud3dChambers.textContent = `PA: ${cA.pA.toFixed(1)} bar | PB: ${cA.pB.toFixed(1)} bar`;
+
+    // Telemetria compacta da barra 16:9
+    const maxAdv = Math.round(this.engine.getMaxAdvanceForce());
+    this.dom.qdPos.textContent = `${cA.pos.toFixed(1)} mm`;
+    this.dom.qdS1.classList.toggle('on', cA.s1);
+    this.dom.qdS2.classList.toggle('on', cA.s2);
+    this.dom.qdForce.textContent = `${maxAdv} N`;
+    this.dom.qdLoadNote.textContent =
+      this.engine.loadN > maxAdv
+        ? `Sobrecarga! Força máx.: ${maxAdv} N`
+        : `Força máx. avanço: ${maxAdv} N`;
+    this.dom.qdLoadNote.style.color = this.engine.loadN > maxAdv ? '#dc2626' : '';
   }
 
   _loop(ts) {

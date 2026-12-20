@@ -297,6 +297,101 @@
       </section>
     </div>
   </main>
+
+  <!-- Barra de Acesso Rápido (Modo Tela 16:9) com Sliders Flutuantes -->
+  <footer id="quick-dock-16x9" class="quick-dock" aria-label="Acesso rápido e ajuste de parâmetros em 16:9">
+    <div class="quick-dock-actions">
+      <button id="qd-b1" class="btn btn-primary btn-sm" type="button">B1 Avançar</button>
+      <button id="qd-b2" class="btn btn-sm" type="button">B2 Recuar</button>
+      <button id="qd-bimanual" class="btn btn-primary btn-sm" type="button" hidden>B1+B2</button>
+      <button id="qd-cycle" class="btn btn-sm" type="button" hidden>Ciclo Auto</button>
+    </div>
+
+    <div class="quick-dock-params">
+      <!-- Popover: Pressão FRL -->
+      <div class="qd-item">
+        <button id="qd-btn-pressure" class="btn btn-sm qd-trigger" type="button" data-popover="pop-pressure" aria-expanded="false">
+          Pressão: <span id="qd-val-pressure" class="mono-val">6.0 bar</span>
+        </button>
+        <div id="pop-pressure" class="qd-popover" hidden role="dialog" aria-label="Ajustar pressão FRL">
+          <div class="qd-pop-header">
+            <span>Pressão FRL (bar)</span>
+            <strong id="qd-pop-val-pressure" class="mono-val">6.0 bar</strong>
+          </div>
+          <input id="qd-slider-pressure" type="range" min="0" max="10" step="0.2" value="6.0" />
+          <div class="qd-presets">
+            <button type="button" class="btn btn-sm" data-set-pressure="2">2 bar</button>
+            <button type="button" class="btn btn-sm" data-set-pressure="4">4 bar</button>
+            <button type="button" class="btn btn-sm" data-set-pressure="6">6 bar</button>
+            <button type="button" class="btn btn-sm" data-set-pressure="8">8 bar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Popover: Carga Externa -->
+      <div class="qd-item">
+        <button id="qd-btn-load" class="btn btn-sm qd-trigger" type="button" data-popover="pop-load" aria-expanded="false">
+          Carga: <span id="qd-val-load" class="mono-val">60 N</span>
+        </button>
+        <div id="pop-load" class="qd-popover" hidden role="dialog" aria-label="Ajustar carga externa">
+          <div class="qd-pop-header">
+            <span>Carga Axial Externa (N)</span>
+            <strong id="qd-pop-val-load" class="mono-val">60 N</strong>
+          </div>
+          <input id="qd-slider-load" type="range" min="0" max="500" step="10" value="60" />
+          <div class="qd-pop-note" id="qd-load-note">Força máx. avanço: 434 N</div>
+        </div>
+      </div>
+
+      <!-- Popover: Fluxo V1/V2 + PPV -->
+      <div class="qd-item">
+        <button id="qd-btn-flow" class="btn btn-sm qd-trigger" type="button" data-popover="pop-flow" aria-expanded="false">
+          Fluxo: <span id="qd-val-flow" class="mono-val">70/70%</span>
+        </button>
+        <div id="pop-flow" class="qd-popover" hidden role="dialog" aria-label="Ajustar reguladoras de fluxo e PPV">
+          <div class="qd-pop-header">
+            <span>Reguladora V1 (Avanço)</span>
+            <strong id="qd-pop-val-flow-adv" class="mono-val">70%</strong>
+          </div>
+          <input id="qd-slider-flow-adv" type="range" min="10" max="100" step="5" value="70" />
+          <div class="qd-pop-header" style="margin-top: 8px;">
+            <span>Reguladora V2 (Retorno)</span>
+            <strong id="qd-pop-val-flow-ret" class="mono-val">70%</strong>
+          </div>
+          <input id="qd-slider-flow-ret" type="range" min="10" max="100" step="5" value="70" />
+          <label class="qd-check-row">
+            <input id="qd-toggle-ppv" type="checkbox" checked />
+            <span>Amortecimento PPV ativo</span>
+          </label>
+        </div>
+      </div>
+
+      <!-- Popover: Vista 3D Explodida -->
+      <div class="qd-item">
+        <button id="qd-btn-explode" class="btn btn-sm qd-trigger" type="button" data-popover="pop-explode" aria-expanded="false">
+          3D: <span id="qd-val-explode" class="mono-val">0%</span>
+        </button>
+        <div id="pop-explode" class="qd-popover qd-popover-right" hidden role="dialog" aria-label="Ajustar vista explodida 3D">
+          <div class="qd-pop-header">
+            <span>Vista Explodida 3D</span>
+            <strong id="qd-pop-val-explode" class="mono-val">0%</strong>
+          </div>
+          <input id="qd-slider-explode" type="range" min="0" max="100" step="1" value="0" />
+          <div class="qd-presets">
+            <button id="qd-btn-cutaway" type="button" class="btn btn-sm btn-toggle active">Corte</button>
+            <button id="qd-btn-autorotate" type="button" class="btn btn-sm btn-toggle">Girar 360°</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="quick-dock-telemetry">
+      <span id="qd-pos" class="mono-val">0.0 mm</span>
+      <span id="qd-s1" class="sensor-chip on"><span class="sensor-dot"></span>1S1</span>
+      <span id="qd-s2" class="sensor-chip"><span class="sensor-dot"></span>1S2</span>
+      <span id="qd-force" class="mono-val">434 N</span>
+    </div>
+  </footer>
   </div>
 
   <script type="module" src="js/app.js"></script>
