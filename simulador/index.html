@@ -226,6 +226,18 @@
 
     <!-- Coluna Direita: Abas de Visualização, Diagrama ISO, 3D e Biblioteca STEP -->
     <div class="stage-column">
+      <!-- Aviso de Orientação Paisagem no Celular (Eletropneumática) — sem sobrepor o circuito -->
+      <div id="mobile-rotate-banner" class="rotate-banner" hidden role="status" aria-live="polite">
+        <div class="rotate-banner-text">
+          <strong>📱↻ Deite o celular (modo paisagem)</strong>
+          <span>Este circuito eletropneumático exibe a potência pneumática e o circuito de comando 24 VDC juntos. Gire o aparelho na horizontal para enquadrar todo o simulador na tela.</span>
+        </div>
+        <div class="rotate-banner-actions">
+          <button id="btn-rotate-fit" class="btn btn-sm btn-primary" type="button">Enquadrar na tela</button>
+          <button id="btn-rotate-dismiss" class="btn btn-sm" type="button">OK</button>
+        </div>
+      </div>
+
       <!-- Barra de Abas -->
       <div class="stage-tabs">
         <div class="tab-list" role="tablist" aria-label="Modos de visualização">
@@ -262,14 +274,14 @@
           </div>
           <div id="schematic-stage" class="schematic-stage">
             <div id="schematic-container" class="circuit-zoom-wrap"></div>
-            <!-- Slider flutuante ao tocar diretamente nas válvulas do circuito -->
-            <div id="valve-popover" class="valve-popover" hidden role="dialog" aria-label="Regulagem direta da válvula">
-              <div class="valve-popover-head">
-                <span id="vp-title" class="valve-popover-title">Válvula</span>
-                <button id="vp-close" class="valve-popover-close" type="button" aria-label="Fechar regulagem">✕</button>
-              </div>
-              <div id="vp-body"></div>
+          </div>
+          <!-- Faixa dedicada de regulagem ao tocar nas válvulas (abaixo do diagrama, sem sobrepor o circuito) -->
+          <div id="valve-popover" class="valve-inline-bar" hidden role="region" aria-label="Regulagem direta da válvula">
+            <div class="valve-inline-head">
+              <span id="vp-title" class="valve-popover-title">Válvula</span>
+              <button id="vp-close" class="valve-popover-close" type="button" aria-label="Fechar regulagem">✕</button>
             </div>
+            <div id="vp-body" class="valve-inline-body"></div>
           </div>
           <div class="schematic-legend">
             <div class="legend-items">
@@ -283,7 +295,7 @@
                 <span class="legend-swatch" style="background: var(--svg-sensor-on);"></span> Sensor ativo
               </span>
               <span class="legend-item">
-                <span class="legend-swatch" style="background: var(--svg-solenoid-on);"></span> Solenoide 24V
+                <span class="legend-swatch" style="background: var(--svg-solenoid-on);"></span> Comando 24V
               </span>
             </div>
             <span class="mono-val">Toque em FRL, V1, V2, 1V1 ou 1A para regular ✎</span>
@@ -296,11 +308,11 @@
             <h2 class="panel-title">Modelo 3D — Festo DSBC-32-100-PPVA-N3</h2>
             <button id="btn-3d-mode" class="btn btn-sm" type="button" hidden>Voltar ao Cilindro Animado</button>
           </div>
+          <div class="viewer3d-status-strip">
+            <span id="hud-3d-model" class="mono-val">CAD 3D • 11 peças reais (.STEP)</span>
+            <span id="hud-3d-chambers" class="mono-val">PA: 0.0 bar | PB: 6.0 bar</span>
+          </div>
           <div class="viewer3d-stage">
-            <div class="viewer3d-hud-top">
-              <span id="hud-3d-model" class="viewer3d-badge">CAD 3D • 11 peças reais (.STEP)</span>
-              <span id="hud-3d-chambers" class="viewer3d-badge">PA: 0.0 bar | PB: 6.0 bar</span>
-            </div>
             <canvas id="canvas-3d" aria-label="Visualização 3D interativa do cilindro Festo DSBC-32-100-PPVA-N3"></canvas>
           </div>
           <div class="viewer3d-controls">

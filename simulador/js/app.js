@@ -36,7 +36,7 @@ class SimulatorApp {
       document.getElementById('schematic-container'),
       document.getElementById('chart-canvas'),
       this.engine,
-      (valveId, clientX, clientY) => this._openValvePopover(valveId, clientX, clientY)
+      (valveId) => this._openValvePopover(valveId)
     );
     this.viewer3d = new Viewer3D(document.getElementById('canvas-3d'), this.engine);
 
@@ -49,6 +49,7 @@ class SimulatorApp {
     this.circuitZoom = 100;
     this.isFullscreenSim = false;
     this.showChart = true;
+    this.rotateBannerDismissedFor = null;
 
     this._cacheDom();
     this._populatePresets();
@@ -85,6 +86,11 @@ class SimulatorApp {
       btnShortcuts: document.getElementById('btn-shortcuts'),
       shortcutsModal: document.getElementById('shortcuts-modal'),
       shortcutsClose: document.getElementById('shortcuts-close'),
+
+      // Aviso de orientação paisagem no celular (Eletropneumática)
+      mobileRotateBanner: document.getElementById('mobile-rotate-banner'),
+      btnRotateFit: document.getElementById('btn-rotate-fit'),
+      btnRotateDismiss: document.getElementById('btn-rotate-dismiss'),
 
       // Cabeçalho exclusivo da Tela Cheia
       fsCircuitName: document.getElementById('fs-circuit-name'),
@@ -241,9 +247,11 @@ class SimulatorApp {
       this.dom.qdB1.textContent = 'B1 Avançar';
       this.dom.qdB2.textContent = 'B2 Recuar';
     }
+
+    this._updateMobileOrientationUI();
   }
 
-  /* ---------- Reconhecimento Automático de Dispositivo ---------- */
+  /* ---------- Reconhecimento Automático de Dispositivo & Paisagem ---------- */
 
   _detectDevice(applyIfAuto = false) {
     const ua = navigator.userAgent || '';
@@ -251,26 +259,55 @@ class SimulatorApp {
     const isTabletUa = /iPad|Tablet/i.test(ua) || (/Android/i.test(ua) && !/Mobile/i.test(ua));
     const hasTouch = navigator.maxTouchPoints > 0 || window.matchMedia('(pointer: coarse)').matches;
     const w = window.innerWidth;
+    const h = window.innerHeight;
+    const isLandscapeMobile = (isMobileUa || hasTouch) && w > h && h <= 540;
 
     let type = 'desktop';
     let label = 'Computador';
-    if (isMobileUa || (w <= 640 && hasTouch) || w <= 560) {
+    if (isMobileUa || isLandscapeMobile || (w <= 640 && hasTouch) || w <= 560) {
       type = 'mobile';
-      label = hasTouch ? 'Celular (Touch)' : 'Celular';
+      label = isLandscapeMobile
+        ? 'Celular (Paisagem)'
+        : hasTouch
+          ? 'Celular (Touch)'
+          : 'Celular';
     } else if (isTabletUa || (w <= 1024 && hasTouch)) {
       type = 'tablet';
       label = 'Tablet (Touch)';
     }
 
     this.detectedDevice = type;
+    this.isMobileLandscape = isLandscapeMobile;
     document.body.dataset.device = type;
     if (this.dom.deviceBadge) {
       this.dom.deviceBadge.textContent = label;
     }
 
     if (applyIfAuto && this.layoutMode === 'auto') {
-      document.body.classList.toggle('mode-smartphone', type === 'mobile');
+      document.body.classList.toggle('mode-smartphone', type === 'mobile' && !isLandscapeMobile);
     }
+    this._updateMobileOrientationUI();
+  }
+
+  _updateMobileOrientationUI() {
+    if (!this.dom?.mobileRotateBanner) return;
+    const circuit = this.engine.getCircuit();
+    const isElectro = Boolean(circuit?.electric);
+    const isPhoneView = this.detectedDevice === 'mobile' || this.layoutMode === 'smartphone';
+    const isPortrait = window.innerHeight >= window.innerWidth || this.layoutMode === 'smartphone';
+    const dismissed = this.rotateBannerDismissedFor === circuit.id;
+
+    // Enquadramento automático quando o celular é deitado (paisagem)
+    const landscapeFit = Boolean(this.isMobileLandscape) && !this.isFullscreenSim;
+    document.body.classList.toggle('mobile-landscape-fit', landscapeFit);
+    if (landscapeFit) {
+      document.body.classList.remove('mode-smartphone');
+      this._setCircuitZoom(100);
+    }
+
+    // Solicita deitar o celular quando simular circuito eletropneumático em retrato
+    const shouldPromptRotate = isElectro && isPhoneView && isPortrait && !landscapeFit && !this.isFullscreenSim && !dismissed;
+    this.dom.mobileRotateBanner.hidden = !shouldPromptRotate;
   }
 
   /* ---------- Layout de Apresentação, Temas, Zoom e Tela Cheia ---------- */
@@ -284,7 +321,7 @@ class SimulatorApp {
       document.body.classList.add('mode-smartphone');
     } else if (mode === 'doc') {
       document.body.classList.add('mode-doc');
-    } else if (mode === 'auto' && this.detectedDevice === 'mobile') {
+    } else if (mode === 'auto' && this.detectedDevice === 'mobile' && !this.isMobileLandscape) {
       document.body.classList.add('mode-smartphone');
     }
 
@@ -292,9 +329,7 @@ class SimulatorApp {
       btn.classList.toggle('active', btn.getAttribute('data-layout-mode') === mode);
     });
 
-    if (mode !== '16x9' && !this.isFullscreenSim) {
-      this._closePopovers();
-    }
+    this._updateMobileOrientationUI();
   }
 
   _setTheme(themeName, persist = true) {
@@ -358,19 +393,18 @@ class SimulatorApp {
         document.exitFullscreen?.().catch(() => {});
       }
     }
+    this._updateMobileOrientationUI();
   }
 
-  /* ---------- Popover Flutuante ao Tocar Diretamente nas Válvulas ---------- */
+  /* ---------- Faixa Dedicada de Regulagem ao Tocar nas Válvulas (sem sobreposição) ---------- */
 
   _closeValvePopover() {
     this.dom.valvePopover.hidden = true;
   }
 
-  _openValvePopover(valveId, clientX, clientY) {
+  _openValvePopover(valveId) {
     this._lastValveTouchTs = performance.now();
-    this._closePopovers();
     const pop = this.dom.valvePopover;
-    const stageRect = this.dom.schematicStage.getBoundingClientRect();
 
     let title = 'Regulagem da Válvula';
     let bodyHtml = '';
@@ -422,7 +456,7 @@ class SimulatorApp {
       const vLabel = valveId === 'v52b' ? '2V1 (5/2 — Cilindro 2A)' : '1V1 (5/2 — Cilindro 1A)';
       title = `Válvula ${vLabel}`;
       bodyHtml = `
-        <div class="qd-presets" style="margin-top: 0; margin-bottom: 10px;">
+        <div class="qd-presets">
           <button type="button" class="btn btn-sm ${targetCyl.valveState === 1 ? 'btn-primary' : ''}" data-vp-spool="1">Avançar (1→4)</button>
           <button type="button" class="btn btn-sm ${targetCyl.valveState === 0 ? 'btn-primary' : ''}" data-vp-spool="0">Recuar (1→2)</button>
         </div>
@@ -448,16 +482,6 @@ class SimulatorApp {
     this.dom.vpTitle.textContent = title;
     this.dom.vpBody.innerHTML = bodyHtml;
     pop.hidden = false;
-
-    // Posiciona próximo ao ponto tocado, mantendo sempre dentro do estágio
-    const popW = pop.offsetWidth || 246;
-    const popH = pop.offsetHeight || 130;
-    let relX = clientX - stageRect.left + 12;
-    let relY = clientY - stageRect.top - popH / 2;
-    relX = Math.max(8, Math.min(stageRect.width - popW - 8, relX));
-    relY = Math.max(8, Math.min(stageRect.height - popH - 8, relY));
-    pop.style.left = `${relX}px`;
-    pop.style.top = `${relY}px`;
 
     // Conecta os eventos do slider recém-aberto
     const sFrl = pop.querySelector('#vp-slider-frl');
@@ -774,7 +798,26 @@ class SimulatorApp {
         this.dom.shortcutsModal.hidden = true;
       }
     });
+    // Aviso de orientação paisagem no celular (Eletropneumática)
+    this.dom.btnRotateFit.addEventListener('click', () => {
+      this._setTab('schematic');
+      this._setCircuitZoom(100);
+      this._setFullscreenSim(true);
+      try {
+        screen.orientation?.lock?.('landscape')?.catch?.(() => {});
+      } catch {
+        // nem todos os navegadores permitem travar orientação
+      }
+    });
+    this.dom.btnRotateDismiss.addEventListener('click', () => {
+      this.rotateBannerDismissedFor = this.engine.circuitId;
+      this.dom.mobileRotateBanner.hidden = true;
+    });
+
     window.addEventListener('resize', () => this._detectDevice(true));
+    window.addEventListener('orientationchange', () => {
+      setTimeout(() => this._detectDevice(true), 120);
+    });
   }
 
   _setTab(tabKey) {
