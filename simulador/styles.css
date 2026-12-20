@@ -1286,66 +1286,29 @@ body.layout-16x9 .step-workspace.visible .panel-body {
   overflow-y: auto;
 }
 
-/* ---------- Barra de Acesso Rápido + Sliders Flutuantes (16:9) ---------- */
+/* ---------- Controles inline no cabeçalho do diagrama (16:9 / Tela Cheia) ---------- */
 
-.quick-dock {
+.inline-stage-ops {
   display: none;
-}
-
-body.layout-16x9 .quick-dock {
-  position: relative;
-  z-index: 35;
-  display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 6px 12px;
-  background: var(--bg-surface);
-  border-top: 1px solid var(--border-subtle);
-  flex-shrink: 0;
-  box-shadow: 0 -2px 10px rgba(15, 28, 46, 0.06);
-}
-
-.quick-dock-actions,
-.quick-dock-params,
-.quick-dock-telemetry {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: nowrap;
-}
-
-.qd-item {
-  position: relative;
-}
-
-.qd-trigger {
   gap: 5px;
-  background: var(--bg-surface-subtle);
 }
 
-.qd-trigger.open {
-  background: var(--festo-blue-soft);
-  border-color: var(--festo-blue);
-  color: var(--festo-blue-hover);
+body.layout-16x9 .inline-stage-ops,
+body.mode-fullscreen-sim .inline-stage-ops {
+  display: inline-flex;
 }
 
-.qd-popover {
-  position: absolute;
-  bottom: calc(100% + 10px);
-  left: 0;
-  width: 248px;
-  padding: 12px 13px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  box-shadow: 0 12px 28px rgba(15, 28, 46, 0.18);
-  z-index: 60;
+.inline-stage-ops .btn.pressed {
+  background: var(--festo-blue-hover);
+  border-color: var(--festo-blue-hover);
+  color: #ffffff;
 }
 
-.qd-popover-right {
-  left: auto;
-  right: 0;
+.inline-stage-ops .btn.running {
+  background: var(--sensor-on);
+  border-color: #15803d;
+  color: #ffffff;
 }
 
 .qd-pop-header {
@@ -1373,13 +1336,6 @@ body.layout-16x9 .quick-dock {
   font-size: 11px;
 }
 
-.qd-pop-note {
-  margin-top: 7px;
-  font-size: 11px;
-  font-family: var(--font-mono);
-  color: var(--ink-secondary);
-}
-
 .qd-check-row {
   margin-top: 9px;
   display: flex;
@@ -1389,24 +1345,6 @@ body.layout-16x9 .quick-dock {
   font-weight: 600;
   color: var(--ink-primary);
   cursor: pointer;
-}
-
-.quick-dock-telemetry {
-  padding-left: 10px;
-  border-left: 1px solid var(--border-subtle);
-  font-size: 12px;
-}
-
-body.layout-16x9 .quick-dock-actions .btn.pressed {
-  background: var(--festo-blue-hover);
-  border-color: var(--festo-blue-hover);
-  color: #ffffff;
-}
-
-body.layout-16x9 .quick-dock-actions .btn.running {
-  background: var(--sensor-on);
-  border-color: #15803d;
-  color: #ffffff;
 }
 
 /* ---------- Popover Flutuante ao Tocar nas Válvulas no Circuito ---------- */
@@ -1626,7 +1564,6 @@ body.mode-smartphone .app-shell {
   max-width: 440px;
   margin: 0 auto;
   min-height: 100vh;
-  padding-bottom: 64px;
   box-shadow: 0 6px 28px rgba(0, 0, 0, 0.18);
   background: var(--bg-app);
 }
@@ -1675,32 +1612,6 @@ body.mode-smartphone .btn,
 body.mode-smartphone .tab-btn,
 body.mode-smartphone .select-control {
   min-height: 34px;
-}
-
-body.mode-smartphone .quick-dock {
-  position: fixed;
-  left: 50%;
-  transform: translateX(-50%);
-  bottom: 0;
-  width: min(440px, 100vw);
-  z-index: 45;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 6px 8px;
-  background: var(--bg-surface);
-  border-top: 1px solid var(--border-strong);
-  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.14);
-  flex-wrap: wrap;
-}
-
-body.mode-smartphone .quick-dock-telemetry {
-  display: none;
-}
-
-body.mode-smartphone .qd-popover {
-  width: min(260px, calc(100vw - 24px));
 }
 
 body.mode-doc .app-shell {
@@ -1884,19 +1795,6 @@ body.mode-fullscreen-sim .viewer3d-stage {
 body.mode-fullscreen-sim #canvas-3d {
   width: 100%;
   height: 100%;
-}
-
-body.mode-fullscreen-sim .quick-dock {
-  position: relative;
-  z-index: 35;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 6px 14px;
-  background: var(--bg-surface);
-  border-top: 1px solid var(--border-subtle);
-  flex-shrink: 0;
 }
 
 /* ---------- Responsive ---------- */

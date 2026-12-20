@@ -173,34 +173,11 @@ class SimulatorApp {
       stepPartsList: document.getElementById('step-parts-list'),
       btnViewStep3d: document.getElementById('btn-view-step-3d'),
 
-      // Barra de Acesso Rápido 16:9 / Tela Cheia
-      quickDock: document.getElementById('quick-dock-16x9'),
+      // Controles inline do diagrama (16:9 / Tela Cheia)
       qdB1: document.getElementById('qd-b1'),
       qdB2: document.getElementById('qd-b2'),
       qdBimanual: document.getElementById('qd-bimanual'),
       qdCycle: document.getElementById('qd-cycle'),
-      qdValPressure: document.getElementById('qd-val-pressure'),
-      qdPopValPressure: document.getElementById('qd-pop-val-pressure'),
-      qdSliderPressure: document.getElementById('qd-slider-pressure'),
-      qdValLoad: document.getElementById('qd-val-load'),
-      qdPopValLoad: document.getElementById('qd-pop-val-load'),
-      qdSliderLoad: document.getElementById('qd-slider-load'),
-      qdLoadNote: document.getElementById('qd-load-note'),
-      qdValFlow: document.getElementById('qd-val-flow'),
-      qdPopValFlowAdv: document.getElementById('qd-pop-val-flow-adv'),
-      qdPopValFlowRet: document.getElementById('qd-pop-val-flow-ret'),
-      qdSliderFlowAdv: document.getElementById('qd-slider-flow-adv'),
-      qdSliderFlowRet: document.getElementById('qd-slider-flow-ret'),
-      qdTogglePpv: document.getElementById('qd-toggle-ppv'),
-      qdValExplode: document.getElementById('qd-val-explode'),
-      qdPopValExplode: document.getElementById('qd-pop-val-explode'),
-      qdSliderExplode: document.getElementById('qd-slider-explode'),
-      qdBtnCutaway: document.getElementById('qd-btn-cutaway'),
-      qdBtnAutorotate: document.getElementById('qd-btn-autorotate'),
-      qdPos: document.getElementById('qd-pos'),
-      qdS1: document.getElementById('qd-s1'),
-      qdS2: document.getElementById('qd-s2'),
-      qdForce: document.getElementById('qd-force'),
     };
   }
 
@@ -561,13 +538,7 @@ class SimulatorApp {
   }
 
   _closePopovers() {
-    this.dom.quickDock.querySelectorAll('.qd-popover').forEach((pop) => {
-      pop.hidden = true;
-    });
-    this.dom.quickDock.querySelectorAll('.qd-trigger').forEach((btn) => {
-      btn.classList.remove('open');
-      btn.setAttribute('aria-expanded', 'false');
-    });
+    // Mantido sem barra flutuante; apenas fecha o slider de válvula quando necessário
   }
 
   /* ---------- Setters Sincronizados de Parâmetros ---------- */
@@ -578,9 +549,6 @@ class SimulatorApp {
     const text = `${p.toFixed(1)} bar`;
     this.dom.sliderPressure.value = String(p);
     this.dom.valPressure.textContent = text;
-    this.dom.qdSliderPressure.value = String(p);
-    this.dom.qdValPressure.textContent = text;
-    this.dom.qdPopValPressure.textContent = text;
   }
 
   _setLoad(val) {
@@ -589,9 +557,6 @@ class SimulatorApp {
     const text = `${load} N`;
     this.dom.sliderLoad.value = String(load);
     this.dom.valLoad.textContent = text;
-    this.dom.qdSliderLoad.value = String(load);
-    this.dom.qdValLoad.textContent = text;
-    this.dom.qdPopValLoad.textContent = text;
   }
 
   _setFlowAdv(val) {
@@ -599,9 +564,6 @@ class SimulatorApp {
     this.engine.flowAdv = v;
     this.dom.sliderFlowAdv.value = String(v);
     this.dom.valFlowAdv.textContent = `${v}%`;
-    this.dom.qdSliderFlowAdv.value = String(v);
-    this.dom.qdPopValFlowAdv.textContent = `${v}%`;
-    this.dom.qdValFlow.textContent = `${this.engine.flowAdv}/${this.engine.flowRet}%`;
   }
 
   _setFlowRet(val) {
@@ -609,36 +571,27 @@ class SimulatorApp {
     this.engine.flowRet = v;
     this.dom.sliderFlowRet.value = String(v);
     this.dom.valFlowRet.textContent = `${v}%`;
-    this.dom.qdSliderFlowRet.value = String(v);
-    this.dom.qdPopValFlowRet.textContent = `${v}%`;
-    this.dom.qdValFlow.textContent = `${this.engine.flowAdv}/${this.engine.flowRet}%`;
   }
 
   _setPpv(enabled) {
     this.engine.ppvEnabled = Boolean(enabled);
     this.dom.togglePpv.checked = this.engine.ppvEnabled;
-    this.dom.qdTogglePpv.checked = this.engine.ppvEnabled;
   }
 
   _setExplode(pct) {
     const v = Math.max(0, Math.min(100, parseInt(pct, 10) || 0));
     this.viewer3d.explode = v / 100;
     this.dom.sliderExplode.value = String(v);
-    this.dom.qdSliderExplode.value = String(v);
-    this.dom.qdValExplode.textContent = `${v}%`;
-    this.dom.qdPopValExplode.textContent = `${v}%`;
   }
 
   _setCutaway(active) {
     this.viewer3d.cutaway = Boolean(active);
     this.dom.btnCutaway.classList.toggle('active', this.viewer3d.cutaway);
-    this.dom.qdBtnCutaway.classList.toggle('active', this.viewer3d.cutaway);
   }
 
   _setAutorotate(active) {
     this.viewer3d.autoRotate = Boolean(active);
     this.dom.btnAutorotate.classList.toggle('active', this.viewer3d.autoRotate);
-    this.dom.qdBtnAutorotate.classList.toggle('active', this.viewer3d.autoRotate);
   }
 
   _bindControls() {
@@ -772,50 +725,14 @@ class SimulatorApp {
     this.dom.btnEstop.addEventListener('click', toggleEstop);
     this.dom.fsBtnEstop.addEventListener('click', toggleEstop);
 
-    // Sliders físicos sincronizados
+    // Sliders físicos
     this.dom.sliderPressure.addEventListener('input', (e) => this._setPressure(e.target.value));
-    this.dom.qdSliderPressure.addEventListener('input', (e) => this._setPressure(e.target.value));
-
-    this.dom.quickDock.querySelectorAll('[data-set-pressure]').forEach((btn) => {
-      btn.addEventListener('click', () => this._setPressure(btn.getAttribute('data-set-pressure')));
-    });
-
     this.dom.sliderLoad.addEventListener('input', (e) => this._setLoad(e.target.value));
-    this.dom.qdSliderLoad.addEventListener('input', (e) => this._setLoad(e.target.value));
-
     this.dom.sliderFlowAdv.addEventListener('input', (e) => this._setFlowAdv(e.target.value));
-    this.dom.qdSliderFlowAdv.addEventListener('input', (e) => this._setFlowAdv(e.target.value));
-
     this.dom.sliderFlowRet.addEventListener('input', (e) => this._setFlowRet(e.target.value));
-    this.dom.qdSliderFlowRet.addEventListener('input', (e) => this._setFlowRet(e.target.value));
-
     this.dom.togglePpv.addEventListener('change', (e) => this._setPpv(e.target.checked));
-    this.dom.qdTogglePpv.addEventListener('change', (e) => this._setPpv(e.target.checked));
-
-    // Popovers da barra de acesso rápido
-    this.dom.quickDock.querySelectorAll('.qd-trigger').forEach((trigger) => {
-      trigger.addEventListener('click', (e) => {
-        e.stopPropagation();
-        this._closeValvePopover();
-        const popId = trigger.getAttribute('data-popover');
-        const pop = document.getElementById(popId);
-        if (!pop) return;
-        const willOpen = pop.hidden;
-        this._closePopovers();
-        if (willOpen) {
-          pop.hidden = false;
-          trigger.classList.add('open');
-          trigger.setAttribute('aria-expanded', 'true');
-        }
-      });
-    });
-
-    this.dom.quickDock.querySelectorAll('.qd-popover').forEach((pop) => {
-      pop.addEventListener('click', (e) => e.stopPropagation());
-    });
 
     document.addEventListener('click', (e) => {
-      this._closePopovers();
       if (
         performance.now() - (this._lastValveTouchTs || 0) > 250 &&
         !e.target.closest('[data-valve-control]') &&
@@ -832,15 +749,9 @@ class SimulatorApp {
 
     // Controles do Visualizador 3D
     this.dom.btnCutaway.addEventListener('click', () => this._setCutaway(!this.viewer3d.cutaway));
-    this.dom.qdBtnCutaway.addEventListener('click', () => this._setCutaway(!this.viewer3d.cutaway));
-
     this.dom.btnAutorotate.addEventListener('click', () => this._setAutorotate(!this.viewer3d.autoRotate));
-    this.dom.qdBtnAutorotate.addEventListener('click', () => this._setAutorotate(!this.viewer3d.autoRotate));
-
     this.dom.btnResetCam.addEventListener('click', () => this.viewer3d.resetCamera());
-
     this.dom.sliderExplode.addEventListener('input', (e) => this._setExplode(e.target.value));
-    this.dom.qdSliderExplode.addEventListener('input', (e) => this._setExplode(e.target.value));
 
     this.dom.btn3dMode.addEventListener('click', () => {
       this.viewer3d.setCustomStep(null);
@@ -1205,18 +1116,6 @@ class SimulatorApp {
     this.dom.sysStatusPill.classList.toggle('stopped', stopped);
 
     this.dom.hud3dChambers.textContent = `PA: ${cA.pA.toFixed(1)} bar | PB: ${cA.pB.toFixed(1)} bar`;
-
-    // Telemetria compacta da barra 16:9 / Tela Cheia
-    const maxAdv = Math.round(this.engine.getMaxAdvanceForce());
-    this.dom.qdPos.textContent = `${cA.pos.toFixed(1)} mm`;
-    this.dom.qdS1.classList.toggle('on', cA.s1);
-    this.dom.qdS2.classList.toggle('on', cA.s2);
-    this.dom.qdForce.textContent = `${maxAdv} N`;
-    this.dom.qdLoadNote.textContent =
-      this.engine.loadN > maxAdv
-        ? `Sobrecarga! Força máx.: ${maxAdv} N`
-        : `Força máx. avanço: ${maxAdv} N`;
-    this.dom.qdLoadNote.style.color = this.engine.loadN > maxAdv ? '#dc2626' : '';
   }
 
   _loop(ts) {
