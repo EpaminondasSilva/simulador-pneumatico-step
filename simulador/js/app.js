@@ -58,6 +58,7 @@ class SimulatorApp {
   _cacheDom() {
     this.dom = {
       presetSelect: document.getElementById('preset-select'),
+      btnMode16x9: document.getElementById('btn-mode-16x9'),
       btnPause: document.getElementById('btn-pause'),
       btnReset: document.getElementById('btn-reset'),
       btnFullscreen: document.getElementById('btn-fullscreen'),
@@ -92,6 +93,7 @@ class SimulatorApp {
       chipY1: document.getElementById('chip-y1'),
       chipY2: document.getElementById('chip-y2'),
 
+      btnToggleChart: document.getElementById('btn-toggle-chart'),
       seqStatusText: document.getElementById('seq-status-text'),
       sysStatusPill: document.getElementById('sys-status-pill'),
 
@@ -123,6 +125,8 @@ class SimulatorApp {
       stepPartsList: document.getElementById('step-parts-list'),
       btnViewStep3d: document.getElementById('btn-view-step-3d'),
     };
+    this.showChart = true;
+    this.is16x9 = false;
   }
 
   _populatePresets() {
@@ -163,10 +167,29 @@ class SimulatorApp {
     }
   }
 
+  _toggle16x9(forceState) {
+    this.is16x9 = typeof forceState === 'boolean' ? forceState : !this.is16x9;
+    document.body.classList.toggle('layout-16x9', this.is16x9);
+    this.dom.btnMode16x9.classList.toggle('active', this.is16x9);
+    this.dom.btnMode16x9.textContent = this.is16x9 ? 'Tela 16:9 ✓' : 'Tela 16:9';
+  }
+
   _bindControls() {
     this.dom.presetSelect.addEventListener('change', (e) => {
       this.engine.setCircuit(e.target.value);
       this._syncCircuitUI();
+    });
+
+    this.dom.btnMode16x9.addEventListener('click', () => {
+      this._toggle16x9();
+    });
+
+    this.dom.btnToggleChart.addEventListener('click', () => {
+      this.showChart = !this.showChart;
+      this.dom.btnToggleChart.classList.toggle('active', this.showChart);
+      if (this.activeTab !== 'step') {
+        this.dom.cardChart.hidden = !this.showChart;
+      }
     });
 
     // Botões de pulso / retenção B1, B2 e Bimanual
@@ -294,7 +317,7 @@ class SimulatorApp {
 
     const grid = this.dom.mainViewGrid;
     grid.classList.remove('single-schematic', 'single-3d', 'hidden');
-    this.dom.cardChart.hidden = false;
+    this.dom.cardChart.hidden = !this.showChart;
     this.dom.stepWorkspace.classList.remove('visible');
 
     if (tabKey === 'schematic') {
@@ -328,6 +351,8 @@ class SimulatorApp {
         }
       } else if (e.key.toLowerCase() === 'e') {
         this.dom.btnEstop.click();
+      } else if (e.key.toLowerCase() === 'w') {
+        this._toggle16x9();
       }
     });
 

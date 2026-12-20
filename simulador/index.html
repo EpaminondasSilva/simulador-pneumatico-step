@@ -18,6 +18,7 @@
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
+  <div class="app-shell">
   <!-- Barra Superior -->
   <header class="topbar">
     <div class="brand">
@@ -40,6 +41,7 @@
         <label for="preset-select">Circuito:</label>
         <select id="preset-select" class="select-control" aria-label="Selecionar circuito pneumático"></select>
       </div>
+      <button id="btn-mode-16x9" class="btn btn-toggle" type="button" title="Ajustar tela em proporção 16:9 sem rolagem (Tecla W)">Tela 16:9</button>
       <button id="btn-pause" class="btn" type="button" title="Pausar ou retomar simulação">Pausar</button>
       <button id="btn-reset" class="btn" type="button" title="Reiniciar posições e contadores">Reiniciar</button>
       <button id="btn-fullscreen" class="btn" type="button" title="Tela cheia">Tela cheia</button>
@@ -169,12 +171,13 @@
       <!-- Barra de Abas -->
       <div class="stage-tabs">
         <div class="tab-list" role="tablist" aria-label="Modos de visualização">
-          <button id="tab-split" class="tab-btn active" type="button" role="tab" aria-selected="true">Dividido (ISO + 3D)</button>
-          <button id="tab-schematic" class="tab-btn" type="button" role="tab" aria-selected="false">Diagrama ISO 1219</button>
-          <button id="tab-3d" class="tab-btn" type="button" role="tab" aria-selected="false">Cilindro 3D CAD</button>
-          <button id="tab-step" class="tab-btn" type="button" role="tab" aria-selected="false">Biblioteca &amp; Inspetor .STEP</button>
+          <button id="tab-split" class="tab-btn active" type="button" role="tab" aria-selected="true">Combinado (ISO + 3D)</button>
+          <button id="tab-schematic" class="tab-btn" type="button" role="tab" aria-selected="false">1×1: Simulador ISO</button>
+          <button id="tab-3d" class="tab-btn" type="button" role="tab" aria-selected="false">1×1: Modelo 3D</button>
+          <button id="tab-step" class="tab-btn" type="button" role="tab" aria-selected="false">Biblioteca .STEP</button>
         </div>
         <div class="stage-status">
+          <button id="btn-toggle-chart" class="btn btn-sm btn-toggle active" type="button" title="Exibir ou ocultar o gráfico Trajeto-Passo">Gráfico</button>
           <span id="seq-status-text">Memória 12 → A-</span>
           <span id="sys-status-pill" class="status-pill">PRESSURIZADO</span>
         </div>
@@ -293,6 +296,7 @@
       </section>
     </div>
   </main>
+  </div>
 
   <script type="module" src="js/app.js"></script>
 </body>
