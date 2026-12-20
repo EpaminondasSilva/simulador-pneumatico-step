@@ -973,11 +973,20 @@ body.layout-16x9 .brand-mark {
 }
 
 body.layout-16x9 .brand-text h1 {
-  font-size: 13.5px;
+  font-size: 13px;
+  line-height: 1.15;
 }
 
 body.layout-16x9 .brand-sub {
-  display: none;
+  display: block;
+  font-size: 10px;
+  line-height: 1.15;
+  color: var(--ink-secondary);
+}
+
+.brand-sub strong {
+  color: var(--festo-blue-hover);
+  font-weight: 700;
 }
 
 body.layout-16x9 .select-control,
